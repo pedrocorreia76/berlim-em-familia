@@ -115,10 +115,23 @@ button.on[data-act=must]{background:var(--yel);color:var(--yink);border-color:va
 button.danger{border-color:var(--warn);color:var(--warn)}
 button.danger.arm{background:var(--warn);color:#fff}
 .leg a{color:inherit}
+.sug{margin-top:26px}.sug h3{margin:0 0 4px}.sgi{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.sgi:first-of-type{border-top:0}.sgi .tx{flex:1 1 220px}.sgi .tx b{display:block;line-height:1.3}.sgi .tx span{font-size:13px;color:var(--mut)}.sgi .bt{display:flex;gap:6px}.sgi button{min-height:38px}
 .tix{margin-top:26px}.tix h3{margin:0 0 6px}.tix .rec{border-left:6px solid var(--yel);padding:10px 14px;background:var(--card);border-radius:0 8px 8px 0;margin:12px 0}.tix .rec b.big{font-size:20px}.tix ul{margin:6px 0 0;padding-left:20px}.tix li{margin:4px 0}.tix table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}.tix td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}.tix td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.tix tr.best td{font-weight:700}.grp{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:8px 0}.grp label{font-size:14px;display:flex;gap:8px;align-items:center}.grp select{min-height:38px}
 .over{margin-top:22px;border-left:6px solid var(--warn);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0}
 .list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .pl{display:flex;gap:12px;border:1px solid var(--line);border-left:6px solid var(--pc,var(--line));border-radius:10px;padding:10px;background:var(--bg)}
+.peers{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line);font-size:13px}
+.peers .wrap{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding-top:6px;padding-bottom:6px}
+.pchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 10px 2px 2px;font-size:13px;min-height:28px;cursor:pointer}
+.pini{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--pc);color:#fff;font:700 11px/1 system-ui,sans-serif;letter-spacing:.02em}
+.peers details{margin-left:auto}.peers summary{cursor:pointer;color:var(--mut)}.peers ol{margin:6px 0 4px;padding-left:18px;max-height:40vh;overflow:auto}.peers li{margin:2px 0}
+#cursors{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:60}
+.cur{position:absolute;left:0;top:0;transition:transform .22s linear,opacity .3s;will-change:transform}
+.cur svg{display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.cur .pini{position:absolute;left:14px;top:14px;width:auto;min-width:24px;padding:0 6px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.cur.idle{opacity:.45}
+@keyframes flashpc{0%{box-shadow:0 0 0 3px var(--pc)}70%{box-shadow:0 0 0 3px var(--pc)}100%{box-shadow:0 0 0 0 transparent}}
+.flash{animation:flashpc 3s ease-out;border-radius:10px}
 input.need{outline:3px solid var(--warn);outline-offset:1px}
 .who{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;line-height:1;padding:3px 8px 3px 6px;border-radius:999px;background:color-mix(in srgb,var(--pc) 18%,transparent);color:var(--ink);white-space:nowrap;vertical-align:2px}.who::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--pc)}
 .whoLeg{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 14px;font-size:14px;color:var(--mut)}
@@ -187,6 +200,8 @@ select.need{border-color:var(--warn);border-width:2px}
   </div>
 </header>
 <div class="banner pad"><div class="wrap" id="banner">A ligar à lista partilhada…</div></div>
+<div class="peers" id="peers" hidden><div class="wrap" id="peersIn"></div></div>
+<div id="cursors" aria-hidden="true"></div>
 <div class="pad" id="sendBar" hidden><div class="wrap sendbar">
   <span id="sendTxt"></span>
   <button type="button" id="sendMine">Copiar para enviar ao Pedro</button>
@@ -229,8 +244,8 @@ select.need{border-color:var(--warn);border-width:2px}
       <div class="row" style="margin-top:10px"><button type="button" id="parse" class="ghost">Ler a lista</button></div>
       <div id="pv"></div>
     </form>
-    <p class="hint" style="margin-top:14px">Sem ideias? Vejam o <a href="#catalog">catálogo com fotos, tempos e preços</a>.</p>
-    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:4px"><button type="button" class="ghost" id="rndOpen2" style="flex:1 1 150px">🎲 Plano ao calhas</button><button type="button" class="ghost danger" data-clear style="flex:1 1 150px">Limpar a lista e recomeçar</button></div>
+    <p class="hint" style="margin-top:14px">Ponham só os essenciais e marquem-nos com ★. Depois <b>✨ Completar o plano</b> enche o tempo livre com lugares perto, sem tirar nenhum essencial. Ou vejam o <a href="#catalog">catálogo com fotos, tempos e preços</a>.</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:4px"><button type="button" class="ghost" id="fillPlan2" style="flex:1 1 150px">✨ Completar o plano</button><button type="button" class="ghost" id="rndOpen2" style="flex:1 1 150px">🎲 Plano ao calhas</button><button type="button" class="ghost danger" data-clear style="flex:1 1 150px">Limpar a lista e recomeçar</button></div>
   </div>
 </div></div>
 
@@ -252,13 +267,15 @@ select.need{border-color:var(--warn);border-width:2px}
     <div><div class="pl-h">O que preferimos <span class="hint" style="margin:0">toca para mudar</span></div><div class="chips" id="cats" style="margin:0"></div></div>
     <p class="hint" id="prefNote" style="flex-basis:100%;margin:0"></p>
     <p class="hint" id="wxSrc" style="flex-basis:100%;margin:0"></p>
+    <button type="button" class="rndbtn" id="fillPlan">✨ Completar o plano à volta dos imperdíveis</button>
     <button type="button" class="rndbtn" id="rndOpen">🎲 Sem ideias? Plano ao calhas</button>
     <div class="pbtn"><button type="button" id="shuffle">Baralhar os dias</button><button type="button" class="ghost" id="resetP">Repor</button><button type="button" class="ghost danger" data-clear>Limpar tudo</button></div>
   </div>
   <div id="whoL1"></div>
   <div class="days" id="days"></div>
   <div id="over"></div>
-  <div class="tix box" id="tix"></div>
+  <div class="box sug" id="sug" data-anc="sug" hidden></div>
+  <div class="tix box" id="tix" data-anc="tix"></div>
 </div></section>
 
 <section class="pad" style="padding-top:0"><div class="wrap">
@@ -521,7 +538,7 @@ function dupOf(o){return places.find(p=>(o.cat&&p.cat===o.cat)||norm(p.name)===n
 async function addPlace(o,quiet){
   const d=dupOf(o);if(d){if(!quiet)toast(`${info(d).name} já está na lista`);return false}
   if(!quiet&&!($("who").value||"").trim()){toast("Escreve primeiro o teu nome em «O teu nome»");$("who").focus();$("who").classList.add("need");return false}
-  const doc={name:o.name.slice(0,120),cat:o.cat||"",area:o.area||"",by:($("who").value||"").trim().slice(0,40),must:!!o.must,pin:"",t:Date.now(),...(o.rnd?{rnd:o.rnd}:{})};
+  const doc={name:o.name.slice(0,120),cat:o.cat||"",area:o.area||"",by:($("who").value||"").trim().slice(0,40),must:!!o.must,pin:o.pin!=null?String(o.pin):"",t:Date.now(),ec:CID,...(o.rnd?{rnd:o.rnd}:{})};
   if(col&&canWrite){try{await col.add(doc);if(!quiet)toast(`${doc.name} adicionado`,"Ver no plano",()=>$("plan").scrollIntoView({behavior:"smooth"}));return true}catch(e){goReadOnly()}}
   mine.push({...doc,id:"l"+doc.t+Math.random().toString(36).slice(2,6),local:true});saveMine();updBanner();merge();
   if(!quiet)toast(`${doc.name} adicionado`,"Ver no plano",()=>$("plan").scrollIntoView({behavior:"smooth"}));
@@ -530,7 +547,7 @@ async function addPlace(o,quiet){
 async function patch(id,f){
   const m=mine.find(p=>p.id===id);
   if(m){Object.assign(m,f);saveMine();merge();return}
-  if(col&&canWrite){try{await col.doc(id).update(f);return}catch(e){goReadOnly()}}
+  if(col&&canWrite){try{await col.doc(id).update({...f,eb:meName().slice(0,40),ec:CID});return}catch(e){goReadOnly()}}
   OV[id]={...(OV[id]||{}),...f};saveOV();merge();
   if(!patch.told){patch.told=1;toast("Mudado só no teu telemóvel (a lista partilhada é do Pedro)")}
 }
@@ -538,7 +555,7 @@ async function removeP(id){
   const p=places.find(x=>x.id===id);if(!p)return;const nm=info(p).name;
   const m=mine.find(x=>x.id===id);
   if(m){mine=mine.filter(x=>x.id!==id);saveMine();updBanner();merge();toast(`${nm} retirado`,"Desfazer",()=>{mine.push(m);saveMine();updBanner();merge()});return}
-  if(col&&canWrite){try{const {id:_,ov,local,...data}=shared.find(x=>x.id===id)||p;await col.doc(id).delete();toast(`${nm} retirado`,"Desfazer",()=>col.add(data).catch(()=>toast("Não deu para desfazer")));return}catch(e){goReadOnly()}}
+  if(col&&canWrite){try{const {id:_,ov,local,...data}=shared.find(x=>x.id===id)||p;await col.doc(id).update({eb:meName().slice(0,40),ec:CID}).catch(()=>{});await col.doc(id).delete();toast(`${nm} retirado`,"Desfazer",()=>col.add(data).catch(()=>toast("Não deu para desfazer")));return}catch(e){goReadOnly()}}
   OV[id]={...(OV[id]||{}),hidden:true};saveOV();merge();
   toast(`${nm} escondido no teu telemóvel`,"Desfazer",()=>{delete OV[id].hidden;saveOV();merge()});
 }
@@ -586,7 +603,7 @@ let theme="mus",ideasOpen=false;
 function themeOf(c,t){return t==="top"?TOP.includes(c.id):t==="war"?!!c.w:t==="far"?FAR.has(c.ar):t==="see"?["out","sight","view"].includes(c.k):c.k===t}
 function cardHTML(c,pl0){
   const on=!!pl0,img=c.p?`<img src="${photoURL(c.p)}" alt="" loading="lazy">`:`<div class="ph">${esc(c.n[0])}</div>`;
-  return `<div class="ccard ${c.shut?"shut":""}">${c.p?`<div class="cimg">${img}</div>`:""}<div class="cb"><div class="cn">${esc(c.n)}</div><div class="d">${esc(AREAS[c.ar]?.n||"")}</div>${c.d?`<p>${esc(c.d)}</p>`:""}
+  return `<div class="ccard ${c.shut?"shut":""}" data-anc="c:${esc(c.id)}">${c.p?`<div class="cimg">${img}</div>`:""}<div class="cb"><div class="cn">${esc(c.n)}</div><div class="d">${esc(AREAS[c.ar]?.n||"")}</div>${c.d?`<p>${esc(c.d)}</p>`:""}
   <div class="cm"><span>⏱ cerca de ${dur(c.dur)}</span><span>${c.price?"€ "+esc(c.price):"€ preço não confirmado"}</span></div>
   ${c.shut?`<div class="w">${esc(c.shut)}</div>`:c.hs?`<div class="d">${esc(c.hs)}</div>`:""}${c.book&&!c.shut?`<div class="w">Reservar antes: ${esc(c.book)}</div>`:""}
   <div class="cbtn">${c.shut?"":on?`${pl0.by?`<div class="d" style="margin-bottom:6px">Escolhido por ${whoBadge(pl0.by)}</div>`:""}<button type="button" class="ghost" data-id="${c.id}" data-rm="${esc(pl0.id)}">✓ Está na lista · tirar</button>`:`<button type="button" data-id="${c.id}">+ Escolher</button>`}</div></div></div>`}
@@ -646,7 +663,7 @@ let PREF=structuredClone(DEFP),prefDoc=null,prefUnsub=null,prefOK=false;
 const loadLocalPref=()=>{try{const v=JSON.parse(localStorage.getItem("bp-pref")||"null");PREF={...DEFP,...(v||{})}}catch(e){PREF=structuredClone(DEFP)}};
 loadLocalPref();
 function setPref(ch){PREF={...PREF,...ch};
-  if(prefDoc&&canWrite){prefDoc.set(PREF).then(()=>{if(!prefOK){prefOK=true;render()}}).catch(()=>{prefUnsub?.();prefDoc=null;try{localStorage.setItem("bp-pref",JSON.stringify(PREF))}catch(e){}render()});return}
+  if(prefDoc&&canWrite){PREF={...PREF,pb:meName().slice(0,40),pc:CID};prefDoc.set(PREF).then(()=>{if(!prefOK){prefOK=true;render()}}).catch(()=>{prefUnsub?.();prefDoc=null;try{localStorage.setItem("bp-pref",JSON.stringify(PREF))}catch(e){}render()});return}
   try{localStorage.setItem("bp-pref",JSON.stringify(PREF))}catch(e){}render()}
 function renderPrefs(){
   $("pace").innerHTML=[["relaxed","Calmo"],["normal","Normal"],["packed","Intenso"]].map(([k,n])=>`<button type="button" data-p="${k}" class="${PREF.pace===k?"on":""}" aria-pressed="${PREF.pace===k}">${n}</button>`).join("");
@@ -867,6 +884,115 @@ function whoSel(p){const cur=String(p.by||"").trim(),me=($("who")?.value||"").tr
 function whoLegend(){const v=Object.values(WHO);if(!places.length)return"";if(!v.length)return `<div class="whoLeg"><span>Quem escolheu: ainda ninguém pôs o nome. Escreve o teu nome em <b>«O teu nome»</b> lá em cima e, na lista em baixo, escolhe-o em cada lugar que é teu. Cada pessoa fica com uma cor.</span></div>`;const none=places.some(p=>!whoKey(p.by));
   return `<div class="whoLeg"><span>Quem escolheu:</span>${v.map(w=>`<span class="who" style="--pc:${w.c}">${esc(w.n)}</span>`).join("")}${none?`<span class="who" style="--pc:var(--line)">sem nome</span>`:""}</div>`}
 
+
+// ---------- ao vivo: quem está aqui, onde, e o que mudou ----------
+const CID=(()=>{try{let v=sessionStorage.getItem("bp-cid");if(!v){v=Math.random().toString(36).slice(2,10);sessionStorage.setItem("bp-cid",v)}return v}catch(e){return Math.random().toString(36).slice(2,10)}})();
+let LIVE=null,PEERS={},FEED=[],FLASH={},sharedReady=false;
+const meName=()=>($("who")?.value||"").trim();
+const hashC=n=>{let h=0;for(const ch of whoKey(n))h=(h*31+ch.charCodeAt(0))>>>0;return PCOL[h%PCOL.length]};
+const colorFor=n=>n?(WHO[whoKey(n)]?.c||hashC(n)):"#8a8f98";
+const ini=n=>{const w=String(n||"").trim().split(/\s+/).filter(Boolean);if(!w.length)return"?";return w.length>1?(w[0][0]+w.at(-1)[0]).toUpperCase():w[0][0].toUpperCase()+(w[0][1]||"").toLowerCase()};
+const flashCls=id=>FLASH[id]&&FLASH[id].u>Date.now()?" flash":"";
+const flashVar=id=>FLASH[id]&&FLASH[id].u>Date.now()?` style="--pc:${FLASH[id].c}"`:"";
+function myAnchor(x,y){const el=document.elementFromPoint(x,y)?.closest("[data-anc]");if(!el)return null;const r=el.getBoundingClientRect();if(!r.width||!r.height)return null;return{a:el.dataset.anc,fx:+Math.min(1,Math.max(0,(x-r.left)/r.width)).toFixed(3),fy:+Math.min(1,Math.max(0,(y-r.top)/r.height)).toFixed(3)}}
+let lastSend=0,pend=null,sendT=null,lastMouse=0;
+function sendPos(p){pend=p;const now=Date.now();clearTimeout(sendT);if(now-lastSend>=250)flushPos();else sendT=setTimeout(flushPos,250-(now-lastSend))}
+function flushPos(){if(!LIVE||!pend)return;lastSend=Date.now();LIVE.set({n:meName().slice(0,40),a:pend.a,fx:pend.fx,fy:pend.fy,m:pend.m})}
+const viewAnchor=()=>myAnchor(innerWidth/2,Math.min(innerHeight*.45,innerHeight-60));
+addEventListener("pointermove",e=>{if(e.pointerType!=="mouse")return;lastMouse=Date.now();const a=myAnchor(e.clientX,e.clientY);if(a)sendPos({...a,m:"p"})},{passive:true});
+addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;const a=myAnchor(e.clientX,e.clientY);if(a)sendPos({...a,m:"t"})},{passive:true});
+let scrollT;addEventListener("scroll",()=>{requestAnimationFrame(drawPeers);if(Date.now()-lastMouse<3000)return;clearTimeout(scrollT);scrollT=setTimeout(()=>{const a=viewAnchor();if(a)sendPos({...a,m:"v"})},120)},{passive:true});
+addEventListener("resize",()=>requestAnimationFrame(drawPeers));
+setInterval(()=>{if(LIVE&&pend)flushPos();drawPeers()},20000);
+function drawPeers(){const lay=$("cursors");if(!lay)return;const now=Date.now();const list=Object.entries(PEERS).filter(([,p])=>p&&now-p.seen<75000);
+  const bar=$("peers");if(!LIVE){bar.hidden=true;lay.innerHTML="";return}bar.hidden=false;
+  const me=meName();
+  $("peersIn").innerHTML=`<span style="color:var(--mut)">Agora aqui:</span><button type="button" class="pchip" data-go="" title="Tu"><span class="pini" style="--pc:${colorFor(me)}">${esc(ini(me))}</span>${me?esc(me):"tu"} (tu)</button>`+list.map(([id,p])=>`<button type="button" class="pchip" data-go="${esc(id)}"><span class="pini" style="--pc:${colorFor(p.n)}">${esc(ini(p.n))}</span>${p.n?esc(p.n):"sem nome"}</button>`).join("")+(list.length?"":`<span class="hint" style="margin:0">só tu, por agora</span>`)+(FEED.length?`<details id="feedD"${drawPeers.open?" open":""}><summary>Últimas mudanças (${FEED.length})</summary><ol>${FEED.slice(0,12).map(f=>`<li><span class="pini" style="--pc:${f.c};width:18px;height:18px;font-size:9px;vertical-align:-4px">${esc(ini(f.n))}</span> ${fmt(f.h)} · ${esc(f.txt)}</li>`).join("")}</ol></details>`:"");
+  const sx=scrollX,sy=scrollY,have=new Set();
+  for(const [id,p] of list){const el=p.a&&document.querySelector(`[data-anc="${CSS.escape(p.a)}"]`);if(!el)continue;const r=el.getBoundingClientRect();if(!r.width)continue;
+    const x=Math.round(r.left+sx+(+p.fx||0)*r.width),y=Math.round(r.top+sy+(+p.fy||0)*r.height);have.add(id);
+    let c=lay.querySelector(`[data-cid="${CSS.escape(id)}"]`);const col=colorFor(p.n);
+    if(!c){c=document.createElement("div");c.className="cur";c.dataset.cid=id;lay.append(c)}
+    c.innerHTML=`<svg width="20" height="22" viewBox="0 0 20 22"><path d="M2 2l15 8-7 2-3 7z" fill="${col}" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="pini" style="--pc:${col}">${esc(ini(p.n))}</span>`;
+    c.style.transform=`translate(${x}px,${y}px)`;c.classList.toggle("idle",now-p.seen>40000);c.title=p.n||"sem nome"}
+  lay.querySelectorAll(".cur").forEach(c=>{if(!have.has(c.dataset.cid))c.remove()})}
+document.addEventListener("click",e=>{const b=e.target.closest(".pchip");if(!b)return;const p=PEERS[b.dataset.go];if(!p)return;const el=document.querySelector(`[data-anc="${CSS.escape(p.a||"")}"]`);if(el)el.scrollIntoView({behavior:"smooth",block:"center"})});
+document.addEventListener("toggle",e=>{if(e.target.id==="feedD")drawPeers.open=e.target.open},true);
+function note(n,txt,id){const c=colorFor(n);const d=new Date();FEED.unshift({n,txt,c,h:d.getHours()+d.getMinutes()/60});FEED=FEED.slice(0,30);if(id)FLASH[id]={c,u:Date.now()+3000};toast((n||"Alguém")+" "+txt);drawPeers()}
+const pinTxt=v=>v===""||v==null?"qualquer dia":"para "+(DAYS[+v]?.sh.toLowerCase()||"outro dia");
+function diffShared(old,neu){if(!sharedReady){sharedReady=true;return}
+  const O=Object.fromEntries(old.map(p=>[p.id,p])),N=Object.fromEntries(neu.map(p=>[p.id,p]));
+  for(const p of neu){const o=O[p.id],nm=info(p).name;
+    if(!o){if(p.ec!==CID)note(p.by,"adicionou "+nm,p.id);continue}
+    if(p.ec===CID)continue;const who=p.eb||p.by;
+    if(o.pin!==p.pin||o.at!==p.at)note(who,"mudou "+nm+" "+pinTxt(p.pin)+(p.at?" às "+fmt(+p.at):""),p.id);
+    else if(!!o.must!==!!p.must)note(who,(p.must?"marcou ":"tirou o imperdível de ")+nm+(p.must?" como imperdível":""),p.id);
+    else if(!!o.skip!==!!p.skip)note(who,(p.skip?"saltou ":"repôs ")+nm,p.id);
+    else if((o.dur||"")!==(p.dur||""))note(who,"mudou o tempo em "+nm,p.id);
+    else if((o.by||"")!==(p.by||""))note(who,"pôs "+nm+" em nome de "+(p.by||"ninguém"),p.id);
+    else if((o.area||"")!==(p.area||""))note(who,"mudou a zona de "+nm,p.id)}
+  for(const o of old)if(!N[o.id]&&o.ec!==CID)note(o.eb||"",(o.eb?"":"")+"tirou "+info(o).name)}
+function fbLive(){return null}
+
+
+// ---------- sugestões para o plano escolhido ----------
+const SUGNO=new Set();
+function suggestions(onlyAdd){const S=[];if(!P||!places.length)return S;
+  const W=P.day.map(d=>wetness(d.dow)),wet=i=>W[i]>=.3,dry=i=>W[i]<.1;
+  const its=i=>P.day[i].rows.filter(r=>r.it).map(r=>r.it);
+  const movable=it=>it.at==null&&!(it.p.pin!==""&&it.p.pin!=null&&it.p.at);
+  const ok=(it,j)=>canDo(it,P.day[j].dow)&&!unver(it,P.day[j].dow);
+  const pinOf=p=>p.pin==null?"":String(p.pin);
+  const move=(arr)=>{const old=arr.map(([it])=>[it.p.id,pinOf(it.p)]);return{go:()=>arr.forEach(([it,j])=>patch(it.p.id,{pin:String(j)})),undo:()=>old.forEach(([id,v])=>patch(id,{pin:v}))}};
+  const wxw=i=>wet(i)?"chuva prevista":dry(i)?"sem chuva prevista":"pouca chuva prevista";
+  // 1) tempo: ar livre num dia de chuva vai para um dia seco
+  if(!onlyAdd)P.day.forEach((d,i)=>{if(!wet(i))return;its(i).filter(it=>movable(it)&&outdoor(it)).forEach(it=>{
+    const j=P.day.map((_,k)=>k).filter(k=>k!==i&&W[k]<W[i]-.25&&ok(it,k)).sort((a,b)=>W[a]-W[b])[0];if(j==null)return;
+    const sw=its(j).find(x=>movable(x)&&!outdoor(x)&&ok(x,i));
+    S.push(sw?{k:"wx"+it.p.id,t:`Trocar ${it.name} (${d.sh.toLowerCase()}) com ${sw.name} (${P.day[j].sh.toLowerCase()})`,why:`${d.sh} tem ${wxw(i)} e ${P.day[j].sh.toLowerCase()} tem ${wxw(j)}: o ar livre vai para o dia seco e o museu para o de chuva.`,...move([[it,j],[sw,i]])}
+      :{k:"wx"+it.p.id,t:`Passar ${it.name} para ${P.day[j].sh.toLowerCase()}`,why:`${d.sh} tem ${wxw(i)}; ${P.day[j].sh.toLowerCase()} tem ${wxw(j)}.`,...move([[it,j]])})})});
+  // 2) tempo livre -> acrescentar um lugar perto
+  const inList=new Set(places.map(p=>p.cat).filter(Boolean));
+  P.day.forEach((d,i)=>{d.rows.forEach((r,ri)=>{if(!r.free)return;const nx=d.rows.slice(ri+1).find(x=>x.t!=null);const gap=((nx?nx.t:d.e)-r.t)*60;if(gap<70)return;
+    const near=(d.rows.slice(0,ri).reverse().find(x=>x.it)||d.rows.slice(ri).find(x=>x.it))?.it;
+    const pool=CAT.filter(c=>!c.shut&&!inList.has(c.id)&&!FAR.has(c.ar)&&c.k!=="food"&&c.k!=="shop"&&(c.dur||60)*.9<=gap-15&&(()=>{const it={c,k:c.k};return canDo(it,d.dow)&&!(c.h&&!c.h[d.dow])})()&&!(wet(i)&&outdoor({k:c.k,c}))&&!(r.t>=16.5&&outdoor({k:c.k,c})&&c.k!=="mkt"));
+    const sc=c=>(near&&c.ar===near.ar?3:0)+(TOP.includes(c.id)?2:0)+(c.k==="mkt"&&dry(i)?1.5:0)+(c.k==="mus"&&wet(i)?1.5:0)-(near?km(near,c)/2:0);
+    const c=pool.sort((a,b)=>sc(b)-sc(a))[0];if(!c)return;
+    S.push({k:"add"+c.id+i,c,day:i,t:`Acrescentar ${c.n} a ${d.sh.toLowerCase()}`,why:`Há ${dur(Math.round(gap/15)*15)} de tempo livre às ${fmt(r.t)}${near?`, e fica ${c.ar===near.ar?"na mesma zona que":"perto de"} ${near.name}`:""}. Cerca de ${dur(c.dur||60)}${c.price?` · ${c.price.split("·")[0].trim()}`:""}.`,
+      go:()=>addPlace({name:c.n,cat:c.id,pin:i}),undo:()=>{const p=places.find(x=>x.cat===c.id);if(p)removeP(p.id)}})})});
+  if(onlyAdd)return S;
+  // 3) dia demasiado cheio ou o que não coube
+  P.day.forEach((d,i)=>{if(d.used<=21.25)return;const v=its(i).filter(it=>movable(it)&&!it.p.must).sort((a,b)=>a.pr-b.pr||b.dur-a.dur)[0];if(!v)return;
+    const j=P.day.map((_,k)=>k).filter(k=>k!==i&&P.day[k].used<19.5&&ok(v,k))[0];
+    S.push(j!=null?{k:"full"+v.p.id,t:`Passar ${v.name} de ${d.sh.toLowerCase()} para ${P.day[j].sh.toLowerCase()}`,why:`${d.sh} só acaba por volta das ${fmt(d.used)}; ${P.day[j].sh.toLowerCase()} tem mais folga.`,...move([[v,j]])}
+      :{k:"full"+v.p.id,t:`Saltar ${v.name}`,why:`${d.sh} só acaba por volta das ${fmt(d.used)}. Fica na lista e volta com "Repor".`,go:()=>patch(v.p.id,{skip:true}),undo:()=>patch(v.p.id,{skip:false})})});
+  if(P.over.length){const v=[...P.over].sort((a,b)=>a.pr-b.pr)[0];
+    if(PREF.pace!=="packed"){const old=PREF.pace;S.push({k:"pace",t:`Mudar o ritmo para "Intenso"`,why:`${pl(P.over.length,"lugar não cabe","lugares não cabem")} nos três dias (${P.over.slice(0,3).map(x=>x.name).join(", ")}). Com menos tempo em cada sítio cabe mais.`,go:()=>setPref({pace:"packed"}),undo:()=>setPref({pace:old})})}
+    else S.push({k:"skip"+v.p.id,t:`Saltar ${v.name}`,why:`Não cabe em nenhum dia, mesmo no ritmo "Intenso".`,go:()=>patch(v.p.id,{skip:true}),undo:()=>patch(v.p.id,{skip:false})})}
+  // 4) dias desequilibrados
+  const n=P.day.map((_,i)=>its(i).length),hi=n.indexOf(Math.max(...n)),lo=n.indexOf(Math.min(...n));
+  if(n[hi]-n[lo]>=3&&P.day[lo].used<19.5){const v=its(hi).filter(it=>movable(it)&&ok(it,lo)&&!(lo===0&&FAR.has(it.ar))).sort((a,b)=>a.pr-b.pr)[0];
+    if(v)S.push({k:"bal"+v.p.id,t:`Passar ${v.name} para ${P.day[lo].sh.toLowerCase()}`,why:`${P.day[hi].sh} tem ${n[hi]} paragens e ${P.day[lo].sh.toLowerCase()} só ${n[lo]}.`,...move([[v,lo]])})}
+  const seen=new Set();return S.filter(x=>!SUGNO.has(x.k)&&!seen.has(x.t)&&seen.add(x.t)).slice(0,5)}
+let SUG=[];
+function renderSug(){const el=$("sug");if(!el)return;SUG=suggestions();if(!SUG.length){el.hidden=true;return}el.hidden=false;
+  el.innerHTML=`<h3>💡 Sugestões para este plano</h3><p class="hint" style="margin:0 0 4px">Ideias para melhorar o plano com o tempo, o tempo livre e os horários. Um toque aplica; dá para desfazer.</p>`+SUG.map((x,i)=>`<div class="sgi"><div class="tx"><b>${esc(x.t)}</b><span>${esc(x.why)}</span></div><div class="bt"><button type="button" data-sg="${i}">Aplicar</button><button type="button" class="ghost" data-sgno="${i}">Agora não</button></div></div>`).join("")}
+document.addEventListener("click",async e=>{const a=e.target.closest("[data-sg]"),no=e.target.closest("[data-sgno]");
+  if(no){const x=SUG[+no.dataset.sgno];if(x){SUGNO.add(x.k);renderSug()}return}
+  if(!a)return;const x=SUG[+a.dataset.sg];if(!x)return;const r=await x.go();if(r===false)return;setTimeout(()=>toast("Feito: "+x.t,"Desfazer",()=>x.undo()),150)});
+
+
+async function completePlan(){const me=meName();if(!me){toast("Escreve primeiro o teu nome em «O teu nome»");$("who").focus();$("who").classList.add("need");$("who").scrollIntoView({block:"center",behavior:"smooth"});return}
+  if(!places.length){toast("Primeiro escolham os lugares essenciais (★), depois completo o resto");return}
+  const save=places,added=[];const stamp=Date.now();
+  try{for(let k=0;k<15;k++){P=plan();const x=suggestions(true)[0];if(!x)break;
+    const fake={id:"tmp"+k,name:x.c.n,cat:x.c.id,area:"",by:me,must:false,pin:String(x.day),t:stamp+k};places=[...places,fake];P=plan();
+    if(P.over.some(it=>it.p.must||it.p.id===fake.id)){places=places.slice(0,-1);break}added.push(fake)}}finally{places=save}
+  P=plan();const lost=P.over.filter(it=>it.p.must);
+  if(!added.length){render();toast(lost.length?`Os imperdíveis já enchem os dias (${lost.length} não cabem). Experimentem o ritmo "Intenso".`:"O plano já está cheio: não há tempo livre para mais lugares.");return}
+  for(const a of added)await addPlace({name:a.name,cat:a.cat,pin:a.pin,rnd:stamp},true);
+  setTimeout(()=>toast(`Acrescentei ${pl(added.length,"lugar","lugares")} no tempo livre, à volta do que já estava.`,"Desfazer",()=>places.filter(p=>p.rnd===stamp).forEach(p=>removeP(p.id))),300)}
+
 // ---------- mostrar ----------
 let P;
 function render(){
@@ -874,17 +1000,17 @@ function render(){
   const planned=P.day.reduce((s,d)=>s+d.rows.filter(r=>r.it).length,0);
   $("sList").textContent=places.length;$("sPlan").textContent=planned;$("sOver").textContent=P.over.length;
   if(!renderDays.c){renderDays.c=1;$("moreCred").textContent=Object.values(PHOTOS).map(p=>`, ${p.a} (${p.l})`).join("")}
-  renderDays();renderTix();renderList();$("whoL1").innerHTML=$("whoL2").innerHTML=whoLegend();drawMap();$("wxSrc").textContent=wxSrc();
+  renderDays();renderSug();renderTix();renderList();requestAnimationFrame(drawPeers);$("whoL1").innerHTML=$("whoL2").innerHTML=whoLegend();drawMap();$("wxSrc").textContent=wxSrc();
   $("legend").innerHTML=`<span><svg width="14" height="14" viewBox="0 0 14 14" style="vertical-align:middle;margin-right:6px"><rect x="1" y="1" width="12" height="12" rx="2" fill="var(--yel)" stroke="var(--ink)" stroke-width="1.5"/></svg>Hotel</span>`+P.day.map(d=>`<span><i style="background:var(${d.c})"></i>${d.sh} · ${pl(d.rows.filter(r=>r.it).length,"paragem","paragens")}</span>`).join("");
 }
 function stopHTML(r){
   if(r.brk)return `<div class="stop brk"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b">${legHTML(r.leg)}<div class="n">${r.brk}</div>${r.free?`<div class="d">Dá para mais um lugar aqui. Adicionem-no lá em cima.</div>`:""}</div></div>`;
   const it=r.it,c=it.c,id=esc(it.p.id);
-  return `<div class="stop"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b"${whoVar(it.p.by)}>${legHTML(r.leg)}<div class="n">${it.p.must?'<span class="star">★</span> ':""}<a href="${esc(gmURL(it))}" target="_blank" rel="noopener" title="Abrir no Google Maps">${esc(it.name)}</a> ${whoBadge(it.p.by)}</div><div class="d">${esc(AREAS[it.ar]?.n||"")}</div>${c?.hs?`<div class="d">${esc(c.hs)} <span style="opacity:.75">(${c.src})</span></div>`:""}${c?.info?`<details><summary>Mais info</summary>${esc(c.info)}</details>`:""}${!c?.hs&&it.k!=="out"?`<div class="d">Horário não confirmado: vejam antes de ir</div>`:""}${r.fixed?`<div class="fixb">🔒 Já reservado: ${DAYS[+it.p.pin]?.sh.toLowerCase()||""} às ${fmt(it.at)}. O resto do dia arruma-se à volta.</div>`:c?.book?`<div class="w">Reservar antes: ${esc(c.book)}</div>`:""}${r.w.map(x=>`<div class="w">${x}</div>`).join("")}<div class="sctl"><button class="${it.p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!it.p.must}" aria-label="Imperdível" title="${it.p.must?"Imperdível (tocar para tirar)":"Marcar como imperdível"}">${it.p.must?"★":"☆"}</button><select data-act="move" data-id="${id}" aria-label="Mudar de dia ou saltar"><option value="">Mudar…</option>${DAYS.map((x,i)=>`<option value="${i}">Para ${x.sh.toLowerCase()}</option>`).join("")}<option value="any">Qualquer dia</option><option value="skip">Saltar (fica na lista)</option>${it.at!=null?`<option value="unfix">Tirar a hora marcada</option>`:`<option value="fix">Já temos hora marcada…</option>`}<option value="del">Retirar da lista</option></select><select data-act="dur" data-id="${id}" aria-label="Tempo neste lugar"><option value="">⏱ ${dur(it.dur)}</option>${[15,30,45,60,90,120,180].filter(m=>m!==it.dur).map(m=>`<option value="${m}">Ficar ${dur(m)}</option>`).join("")}${it.ud?`<option value="0">Tempo sugerido</option>`:""}</select></div></div></div>`;
+  return `<div class="stop${flashCls(it.p.id)}" data-anc="s:${id}"${flashVar(it.p.id)}><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b"${whoVar(it.p.by)}>${legHTML(r.leg)}<div class="n">${it.p.must?'<span class="star">★</span> ':""}<a href="${esc(gmURL(it))}" target="_blank" rel="noopener" title="Abrir no Google Maps">${esc(it.name)}</a> ${whoBadge(it.p.by)}</div><div class="d">${esc(AREAS[it.ar]?.n||"")}</div>${c?.hs?`<div class="d">${esc(c.hs)} <span style="opacity:.75">(${c.src})</span></div>`:""}${c?.info?`<details><summary>Mais info</summary>${esc(c.info)}</details>`:""}${!c?.hs&&it.k!=="out"?`<div class="d">Horário não confirmado: vejam antes de ir</div>`:""}${r.fixed?`<div class="fixb">🔒 Já reservado: ${DAYS[+it.p.pin]?.sh.toLowerCase()||""} às ${fmt(it.at)}. O resto do dia arruma-se à volta.</div>`:c?.book?`<div class="w">Reservar antes: ${esc(c.book)}</div>`:""}${r.w.map(x=>`<div class="w">${x}</div>`).join("")}<div class="sctl"><button class="${it.p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!it.p.must}" aria-label="Imperdível" title="${it.p.must?"Imperdível (tocar para tirar)":"Marcar como imperdível"}">${it.p.must?"★":"☆"}</button><select data-act="move" data-id="${id}" aria-label="Mudar de dia ou saltar"><option value="">Mudar…</option>${DAYS.map((x,i)=>`<option value="${i}">Para ${x.sh.toLowerCase()}</option>`).join("")}<option value="any">Qualquer dia</option><option value="skip">Saltar (fica na lista)</option>${it.at!=null?`<option value="unfix">Tirar a hora marcada</option>`:`<option value="fix">Já temos hora marcada…</option>`}<option value="del">Retirar da lista</option></select><select data-act="dur" data-id="${id}" aria-label="Tempo neste lugar"><option value="">⏱ ${dur(it.dur)}</option>${[15,30,45,60,90,120,180].filter(m=>m!==it.dur).map(m=>`<option value="${m}">Ficar ${dur(m)}</option>`).join("")}${it.ud?`<option value="0">Tempo sugerido</option>`:""}</select></div></div></div>`;
 }
 function renderDays(){
   if(!places.length){$("days").innerHTML=`<div class="empty" style="grid-column:1/-1"><b style="color:var(--ink)">O plano aparece aqui assim que adicionarem lugares.</b><br>Escreve um lugar lá em cima, cola a lista do Google Maps, ou toca nas ideias.</div>`;$("over").innerHTML="";return}
-  $("days").innerHTML=P.day.map(d=>{const n=d.rows.filter(r=>r.it).length;return `<div class="day" style="--c:var(${d.c})"><h3>${esc(d.n)}</h3>${wxLine(d.dow)?`<div class="wx">${wxLine(d.dow)}</div>`:""}<div class="meta">${d.dow===5?"Check-in 14:00, saída 14:30":"Saída 09:30"} · ${n?pl(n,"paragem","paragens"):"ainda sem paragens"}</div>${n?`<a class="gm" style="margin:-4px 0 14px" href="${esc(gmRoute(d))}" target="_blank" rel="noopener">${PIN}Ver o percurso do dia no Google Maps</a>`:""}${d.rows.length?d.rows.map(stopHTML).join(""):`<div class="empty">Ainda nada. Mais lugares na lista enchem este dia.</div>`}</div>`}).join("");
+  $("days").innerHTML=P.day.map(d=>{const n=d.rows.filter(r=>r.it).length;return `<div class="day" style="--c:var(${d.c})" data-anc="d:${P.day.indexOf(d)}"><h3>${esc(d.n)}</h3>${wxLine(d.dow)?`<div class="wx">${wxLine(d.dow)}</div>`:""}<div class="meta">${d.dow===5?"Check-in 14:00, saída 14:30":"Saída 09:30"} · ${n?pl(n,"paragem","paragens"):"ainda sem paragens"}</div>${n?`<a class="gm" style="margin:-4px 0 14px" href="${esc(gmRoute(d))}" target="_blank" rel="noopener">${PIN}Ver o percurso do dia no Google Maps</a>`:""}${d.rows.length?d.rows.map(stopHTML).join(""):`<div class="empty">Ainda nada. Mais lugares na lista enchem este dia.</div>`}</div>`}).join("");
   const o=[];
   if(P.over.length)o.push(`<div class="over"><b>Não couberam (${P.over.length}):</b> ${P.over.map(i=>esc(i.name)).join(", ")}. Marquem como imperdível o que querem mesmo, escolham o ritmo "Intenso", ou mudem algo de dia.</div>`);
   if(P.needArea.length)o.push(`<div class="over"><b>Falta escolher a zona (${P.needArea.length}):</b> ${P.needArea.map(i=>esc(i.name)).join(", ")}. Escolham onde fica na lista em baixo e entra no plano.</div>`);
@@ -896,7 +1022,7 @@ function renderDays(){
 function renderList(){
   const dayOf={};P.day.forEach((d,i)=>d.rows.forEach(r=>{if(r.it)dayOf[r.it.p.id]=i}));
   const sorted=[...places].sort((a,b)=>(b.must?1:0)-(a.must?1:0)||a.t-b.t);
-  $("list").innerHTML=sorted.length?sorted.map(p=>{const I=info(p),di=dayOf[p.id],id=esc(p.id);return `<div class="pl"${whoVar(p.by)}>${I.c?.p?`<img src="${photoURL(I.c.p)}" alt="" loading="lazy">`:`<div class="ph">${esc(I.name.slice(0,1).toUpperCase())}</div>`}<div class="x"><div class="n">${di!=null?`<span class="dot" style="background:var(${DAYS[di].c})"></span>`:""}${esc(I.name)}</div><div class="d">${I.ar?esc(AREAS[I.ar].n):"Zona por escolher"}${p.by?" · escolhido por "+whoBadge(p.by):' · <span class="who" style="--pc:var(--line)">sem nome</span>'}${p.local?' · <b class="loc">só neste telemóvel</b>':p.ov?' · <b class="loc">mudado só neste telemóvel</b>':""}</div><div class="ctl">${whoSel(p)}
+  $("list").innerHTML=sorted.length?sorted.map(p=>{const I=info(p),di=dayOf[p.id],id=esc(p.id);return `<div class="pl${flashCls(p.id)}" data-anc="l:${id}"${(()=>{const w=WHO[whoKey(p.by)],f=FLASH[p.id];const v=[w?"--pc:"+w.c:"",f&&f.u>Date.now()?"":""].filter(Boolean);return v.length?` style="${v.join(";")}"`:""})()}>${I.c?.p?`<img src="${photoURL(I.c.p)}" alt="" loading="lazy">`:`<div class="ph">${esc(I.name.slice(0,1).toUpperCase())}</div>`}<div class="x"><div class="n">${di!=null?`<span class="dot" style="background:var(${DAYS[di].c})"></span>`:""}${esc(I.name)}</div><div class="d">${I.ar?esc(AREAS[I.ar].n):"Zona por escolher"}${p.by?" · escolhido por "+whoBadge(p.by):' · <span class="who" style="--pc:var(--line)">sem nome</span>'}${p.local?' · <b class="loc">só neste telemóvel</b>':p.ov?' · <b class="loc">mudado só neste telemóvel</b>':""}</div><div class="ctl">${whoSel(p)}
     ${p.skip?`<button class="small" data-act="unskip" data-id="${id}">Saltado · repor</button>`:""}
     <button class="small ${p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!p.must}">${p.must?"★ Imperdível":"Marcar imperdível"}</button>
     <select data-act="pin" data-id="${id}" aria-label="Dia"><option value="">Qualquer dia</option>${DAYS.map((d,i)=>`<option value="${i}" ${String(p.pin)===String(i)?"selected":""}>${d.sh}</option>`).join("")}</select>
@@ -949,6 +1075,7 @@ async function clearAll(){
 }
 $("rndOpen").onclick=$("rndOpen2").onclick=()=>{$("who3").value=$("who").value;$("rndSheet").hidden=false};
 $("who3").addEventListener("input",()=>{const w=$("who3");w.classList.remove("need");$("who").value=w.value;try{localStorage.setItem("bp-who",w.value)}catch(e){}$("who").dispatchEvent(new Event("input"))});
+$("fillPlan").onclick=$("fillPlan2").onclick=()=>completePlan();
 $("rndCancel").onclick=()=>{$("rndSheet").hidden=true};
 $("rndSheet").addEventListener("click",async e=>{const b=e.target.closest("[data-rnd]");if(!b)return;if(!($("who").value||"").trim()){const w=$("who3");w.classList.add("need");w.focus();toast("Escreve primeiro o teu nome");return}$("rndSheet").hidden=true;
   const pace=b.dataset.rnd,N={relaxed:8,normal:11,packed:15}[pace],oldPref=PREF;
@@ -1006,6 +1133,7 @@ $("sendMine").onclick=()=>{copyOut(listText(mine),"Envia isto ao Pedro por Whats
 $("cpPlan").onclick=()=>{if(!places.length){toast("O plano está vazio");return}
   copyOut("O nosso plano, Berlim 11–14 dez\n\n"+P.day.map(d=>d.n+"\n"+(d.rows.map(r=>fmt(r.t)+"  "+(r.brk||info(r.it.p).name)).join("\n")||"Livre por agora")).join("\n\n")+(()=>{try{const g=PREF.grp||DGRP;const R=ridesOf().filter(r=>r.z!=="X");if(!R.length)return"";const T=tixPlan(R,+g.a||2,+g.k||0);return"\n\nBilhetes ("+(+g.a||DGRP.a)+" adultos"+(+g.k?" + "+g.k+" crianças":"")+"): "+eur(T.total)+"\n"+T.segs.map(x=>x.t==="d"?"- "+hName(x.from)+": validar 24 horas "+x.z+(x.g?" Pequeno Grupo":""):"- "+hName(x.r.h)+": 1 viagem "+x.r.z).join("\n")}catch(e){return""}})()+"\n\nSegunda 14 dez: voo do Pedro às 06:00 de BER","Envia a quem só quer ler o plano.")};
 const ro=new ResizeObserver(()=>P&&drawMap());ro.observe(mapEl);
+document.querySelectorAll("section").forEach((x,i)=>{if(!x.dataset.anc)x.dataset.anc="sec"+i});
 loadMine();merge();updBanner();liveWX();
 {let wt;$("who").addEventListener("input",()=>{clearTimeout(wt);wt=setTimeout(()=>{renderList();$("whoL1").innerHTML=$("whoL2").innerHTML=whoLegend()},400)})}
 (async()=>{
@@ -1033,13 +1161,25 @@ loadMine();merge();updBanner();liveWX();
         es.addEventListener("cancel",()=>{es.close();err&&err()});es.onerror=()=>{if(es.readyState===2)err&&err()};
         return()=>es.close()},
       set:d=>req(PF+".json","PUT",d)};
-    return{collection:()=>col,doc:()=>pdoc}})();
+const PR=FB.replace(/places$/,"presence");
+    const live=(cid,cb)=>{let data={},seen={};const es=new EventSource(PR+".json");
+        const emit=()=>{const o={};for(const[k,v]of Object.entries(data)){if(k===cid||!v||typeof v!=="object")continue;o[k]={...v,seen:seen[k]||0}}cb(o)};
+        const ap=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m)return;const ps=m.path.split("/").filter(Boolean),now=Date.now();
+          if(!ps.length){const v=m.data||{};if(e.type==="put"){data=v;for(const[k,x]of Object.entries(v)){seen[k]=x&&x.ts&&now-x.ts<90000?now-(Math.max(0,now-x.ts)):0;if(x&&x.ts&&now-x.ts>600000)fetch(PR+"/"+encodeURIComponent(k)+".json",{method:"DELETE"}).catch(()=>{})}}else{Object.assign(data,v);Object.keys(v).forEach(k=>seen[k]=now)}}
+          else{const k=ps[0];if(ps.length===1){if(m.data===null)delete data[k];else{data[k]=e.type==="put"?m.data:{...(data[k]||{}),...m.data}}}else{data[k]=data[k]||{};data[k][ps[1]]=m.data}seen[k]=now}
+          emit()};
+        es.addEventListener("put",ap);es.addEventListener("patch",ap);es.onerror=()=>{};
+        addEventListener("pagehide",()=>{try{fetch(PR+"/"+cid+".json",{method:"DELETE",keepalive:true})}catch(x){}});
+        return{set:st=>req(PR+"/"+cid+".json","PUT",{...st,ts:{".sv":"timestamp"}}).catch(()=>{})}};
+    return{collection:()=>col,doc:()=>pdoc,live}})();
   if(!db){clearTimeout(timer);updBanner();return}
   col=db.collection("places");
+  try{if(db.live){LIVE=db.live(CID,ps=>{PEERS=ps;drawPeers()})}else{const room=await window.claude?.use?.("room").catch(()=>null);if(room){LIVE={set:st=>room.presence({live:st}).catch(()=>{})};room.onPeers(ch=>{const P2={};for(const p of ch.peers){if(p.sameTab||p.kind!=="viewer")continue;const st=p.presence?.live;if(st&&typeof st==="object")P2[p.peer]={...st,seen:Date.now()}}PEERS=P2;drawPeers()},()=>{LIVE=null;drawPeers()})}}
+    if(LIVE){const a=viewAnchor();if(a)sendPos({...a,m:"v"});drawPeers();$("who").addEventListener("input",()=>{if(pend)sendPos(pend)})}}catch(e){LIVE=null}
   try{const u=await window.claude.use("user");const w=await u?.can?.("data.write");canWrite=w!==false}catch(e){canWrite=true}
   prefDoc=db.doc("settings/prefs");
-  prefUnsub=prefDoc.onSnapshot(d=>{if(!canWrite)return;const v=d.exists?d.data():null;if(v){PREF={...DEFP,...v};prefOK=true}else loadLocalPref();render()},()=>{prefDoc=null});
-  col.onSnapshot(s=>{clearTimeout(timer);shared=s.docs.map(d=>({id:d.id,...d.data()}));updBanner();merge()},
+  prefUnsub=prefDoc.onSnapshot(d=>{if(!canWrite)return;const v=d.exists?d.data():null;if(v){if(prefOK&&v.pc&&v.pc!==CID&&JSON.stringify({...v,pb:0,pc:0})!==JSON.stringify({...PREF,pb:0,pc:0}))note(v.pb||"","mudou as escolhas do plano (ritmo, ♥/✕, número de pessoas…)");PREF={...DEFP,...v};prefOK=true}else loadLocalPref();render()},()=>{prefDoc=null});
+  col.onSnapshot(s=>{clearTimeout(timer);const nx=s.docs.map(d=>({id:d.id,...d.data()}));try{diffShared(shared,nx)}catch(e){}shared=nx;updBanner();merge();setTimeout(()=>{FLASH={}},3200)},
     e=>{clearTimeout(timer);col=null;canWrite=false;updBanner();merge()});
 })();
 }

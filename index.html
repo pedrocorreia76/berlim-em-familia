@@ -109,6 +109,7 @@ section>.wrap>h2{font-size:clamp(28px,4vw,40px)}
 .stop summary{cursor:pointer;color:var(--mut)}
 button.on[data-act=must]{background:var(--yel);color:var(--yink);border-color:var(--yink)}
 .fixb{margin-top:4px;font-weight:700;color:var(--ink);background:var(--yel);color:var(--yink);border-radius:6px;padding:3px 8px;display:inline-block;font-size:13px}
+.gate{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}.gate[hidden]{display:none}.gbox{background:var(--bg);color:var(--ink);border-radius:14px;padding:22px;max-width:420px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4)}.gnames{display:flex;flex-wrap:wrap;gap:8px}.gnames button{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px 6px 6px;min-height:44px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
 .sheet{position:fixed;inset:auto 0 0 0;z-index:50;background:var(--bg);border-top:3px solid var(--ink);padding:16px 16px 22px;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
 .sheet .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .sheet select,.sheet input{flex:1 1 140px;min-height:42px}
@@ -311,6 +312,7 @@ select.need{border-color:var(--warn);border-width:2px}
 <footer class="foot pad"><div class="wrap">
   Horários e preços dos sites oficiais, com a data em que foram confirmados ao lado de cada um. Sem horário = não confirmado: vejam antes de ir. As posições dos lugares foram confirmadas no OpenStreetMap a 3 dez (lugares grandes, como parques ou ruas, aparecem num ponto do meio). Os tempos de viagem são estimativas pela distância, não horários reais. Os tempos em cada lugar são sugestões: mudem-nos em ⏱. Mapa © colaboradores do OpenStreetMap. Fotos da Wikimedia Commons: Dietmar Rabich (CC BY-SA 4.0), Perituss (CC0), Andreas Trojak (CC BY 2.0), Philip Pikart (CC BY-SA 3.0), Arne Hückelheim (CC BY-SA 3.0), Chris Alban Hansen (CC BY-SA 2.0), Anton Porsche (CC BY-SA 4.0), Leonhard Lenz (CC0), dronepicr (CC BY 2.0)<span id="moreCred"></span>.
 </div></footer>
+<div class="gate" id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gateT"><div class="gbox"><h2 id="gateT" style="margin:0 0 6px">Quem és tu?</h2><p style="margin:0 0 14px;color:var(--mut)">Assim a família vê quem escolheu e quem mudou cada coisa. Fica guardado neste telemóvel.</p><div class="gnames" id="gNames"></div><form id="gForm" class="row" style="gap:8px;margin-top:12px"><input id="gIn" placeholder="ou escreve o teu nome" autocomplete="off" maxlength="40" style="flex:1"><button type="submit">Entrar</button></form></div></div>
 <div class="sheet" id="fixSheet" hidden role="dialog" aria-label="Hora marcada"><b>Hora marcada: <span id="fixName"></span></b><div class="hint" style="margin:4px 0 0">Para visitas já reservadas. Fica fixa e o resto do dia arruma-se à volta.</div><div class="row"><select id="fixDay" aria-label="Dia"></select><input id="fixTime" inputmode="numeric" placeholder="17:45" aria-label="Hora"></div><div class="row"><button type="button" id="fixOk">Guardar</button><button type="button" class="ghost" id="fixCancel">Cancelar</button></div></div>
 <div class="sheet" id="rndSheet" hidden role="dialog" aria-label="Plano ao calhas"><b>Plano ao calhas</b><div class="hint" style="margin:4px 0 0">Escolho lugares do catálogo à sorte e faço os três dias. Substitui a lista atual (a visita com hora marcada fica). Dá para desfazer.</div><label style="display:block;margin-top:10px;font-weight:600;font-size:14px">Para quem? (fica com o teu nome e cor)<input id="who3" placeholder="o teu nome" autocomplete="off"></label><div class="row"><button type="button" data-rnd="relaxed" class="ghost">Calmo</button><button type="button" data-rnd="normal">Normal</button><button type="button" data-rnd="packed" class="ghost">Intenso</button></div><div class="row"><button type="button" class="ghost" id="rndCancel">Cancelar</button></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -875,10 +877,11 @@ function bindTix(){const a=$("gA"),k=$("gK");if(a)a.onchange=k.onchange=()=>setP
 
 
 // ---------- cor por pessoa ----------
+const FAMILY=["Pedro","Paulo","Paula","Beatriz","Tomás","Gonçalo"];
 const PCOL=["#e4572e","#2e86ab","#9b59b6","#e0a400","#17a589","#d63384","#5d6d7e","#8d6e3f","#3a9d23","#c0392b"];
 const whoKey=b=>String(b||"").trim().toLowerCase();
 function whoColors(){const first={};places.forEach(p=>{const k=whoKey(p.by);if(!k)return;if(!(k in first)||p.t<first[k].t)first[k]={t:p.t,n:String(p.by).trim()}});
-  const ks=Object.keys(first).sort((a,b)=>first[a].t-first[b].t);const m={};ks.forEach((k,i)=>m[k]={c:PCOL[i%PCOL.length],n:first[k].n});return m}
+  const ks=Object.keys(first).sort((a,b)=>first[a].t-first[b].t);const m={};const fk=FAMILY.map(whoKey),used=new Set();ks.forEach(k=>{const fi=fk.indexOf(k);if(fi>=0){used.add(fi);m[k]={c:PCOL[fi],n:FAMILY[fi]}}});let j=FAMILY.length;ks.forEach(k=>{if(m[k])return;while(used.has(j%PCOL.length)&&j<FAMILY.length+PCOL.length)j++;m[k]={c:PCOL[j%PCOL.length],n:first[k].n};j++});return m}
 let WHO={};
 const whoBadge=b=>{const w=WHO[whoKey(b)];return w?`<span class="who" style="--pc:${w.c}">${esc(w.n)}</span>`:""};
 const whoVar=b=>{const w=WHO[whoKey(b)];return w?` style="--pc:${w.c}"`:""};
@@ -893,8 +896,8 @@ const CID=(()=>{try{let v=sessionStorage.getItem("bp-cid");if(!v){v=Math.random(
 let LIVE=null,PEERS={},FEED=[],FLASH={},sharedReady=false;
 const meName=()=>($("who")?.value||"").trim();
 const hashC=n=>{let h=0;for(const ch of whoKey(n))h=(h*31+ch.charCodeAt(0))>>>0;return PCOL[h%PCOL.length]};
-const colorFor=n=>n?(WHO[whoKey(n)]?.c||hashC(n)):"#8a8f98";
-const ini=n=>{const w=String(n||"").trim().split(/\s+/).filter(Boolean);if(!w.length)return"?";return w.length>1?(w[0][0]+w.at(-1)[0]).toUpperCase():w[0][0].toUpperCase()+(w[0][1]||"").toLowerCase()};
+const colorFor=n=>{if(!n)return"#8a8f98";const fi=FAMILY.map(whoKey).indexOf(whoKey(n));return fi>=0?PCOL[fi]:(WHO[whoKey(n)]?.c||hashC(n))};
+const ini=n=>{const w=String(n||"").trim().split(/\s+/).filter(Boolean);if(!w.length)return"?";if(w.length>1)return(w[0][0]+w.at(-1)[0]).toUpperCase();const a=w[0],base=a.slice(0,2).toLowerCase();const clash=[...FAMILY,...Object.values(WHO).map(x=>x.n)].some(o=>whoKey(o)!==whoKey(a)&&!/\s/.test(o.trim())&&o.trim().slice(0,2).toLowerCase()===base);return a[0].toUpperCase()+(clash?a.at(-1):(a[1]||"")).toLowerCase()};
 const flashCls=id=>FLASH[id]&&FLASH[id].u>Date.now()?" flash":"";
 const flashVar=id=>FLASH[id]&&FLASH[id].u>Date.now()?` style="--pc:${FLASH[id].c}"`:"";
 function myAnchor(x,y){const el=document.elementFromPoint(x,y)?.closest("[data-anc]");if(!el)return null;const r=el.getBoundingClientRect();if(!r.width||!r.height)return null;return{a:el.dataset.anc,fx:+Math.min(1,Math.max(0,(x-r.left)/r.width)).toFixed(3),fy:+Math.min(1,Math.max(0,(y-r.top)/r.height)).toFixed(3)}}
@@ -910,7 +913,7 @@ setInterval(()=>{if(LIVE&&pend)flushPos();drawPeers()},20000);
 function drawPeers(){const lay=$("cursors");if(!lay)return;const now=Date.now();const list=Object.entries(PEERS).filter(([,p])=>p&&now-p.seen<75000);
   const bar=$("peers");if(!LIVE){bar.hidden=true;lay.innerHTML="";return}bar.hidden=false;
   const me=meName();
-  $("peersIn").innerHTML=`<span style="color:var(--mut)">Agora aqui:</span><button type="button" class="pchip" data-go="" title="Tu"><span class="pini" style="--pc:${colorFor(me)}">${esc(ini(me))}</span>${me?esc(me):"tu"} (tu)</button>`+list.map(([id,p])=>`<button type="button" class="pchip" data-go="${esc(id)}"><span class="pini" style="--pc:${colorFor(p.n)}">${esc(ini(p.n))}</span>${p.n?esc(p.n):"sem nome"}</button>`).join("")+(list.length?"":`<span class="hint" style="margin:0">só tu, por agora</span>`)+(FEED.length?`<details id="feedD"${drawPeers.open?" open":""}><summary>Últimas mudanças (${FEED.length})</summary><ol>${FEED.slice(0,12).map(f=>`<li><span class="pini" style="--pc:${f.c};width:18px;height:18px;font-size:9px;vertical-align:-4px">${esc(ini(f.n))}</span> ${fmt(f.h)} · ${esc(f.txt)}</li>`).join("")}</ol></details>`:"");
+  $("peersIn").innerHTML=`<span style="color:var(--mut)">Agora aqui:</span><button type="button" class="pchip" data-go="" title="Mudar o meu nome"><span class="pini" style="--pc:${colorFor(me)}">${esc(ini(me))}</span>${me?esc(me):"tu"} (tu)</button>`+list.map(([id,p])=>`<button type="button" class="pchip" data-go="${esc(id)}"><span class="pini" style="--pc:${colorFor(p.n)}">${esc(ini(p.n))}</span>${p.n?esc(p.n):"sem nome"}</button>`).join("")+(list.length?"":`<span class="hint" style="margin:0">só tu, por agora</span>`)+(FEED.length?`<details id="feedD"${drawPeers.open?" open":""}><summary>Últimas mudanças (${FEED.length})</summary><ol>${FEED.slice(0,12).map(f=>`<li><span class="pini" style="--pc:${f.c};width:18px;height:18px;font-size:9px;vertical-align:-4px">${esc(ini(f.n))}</span> ${fmt(f.h)} · ${esc(f.txt)}</li>`).join("")}</ol></details>`:"");
   const sx=scrollX,sy=scrollY,have=new Set();
   for(const [id,p] of list){const el=p.a&&document.querySelector(`[data-anc="${CSS.escape(p.a)}"]`);if(!el)continue;const r=el.getBoundingClientRect();if(!r.width)continue;
     const x=Math.round(r.left+sx+(+p.fx||0)*r.width),y=Math.round(r.top+sy+(+p.fy||0)*r.height);have.add(id);
@@ -996,6 +999,17 @@ async function completePlan(){const me=meName();if(!me){toast("Escreve primeiro 
   for(const a of added)await addPlace({name:a.name,cat:a.cat,pin:a.pin,rnd:stamp},true);
   setTimeout(()=>toast(`Acrescentei ${pl(added.length,"lugar","lugares")} no tempo livre, à volta do que já estava.`,"Desfazer",()=>places.filter(p=>p.rnd===stamp).forEach(p=>removeP(p.id))),300)}
 
+
+// ---------- quem és tu? ----------
+
+function gateNames(){const m=new Map();[...FAMILY,...Object.values(WHO).map(w=>w.n),...Object.values(PEERS).map(p=>p.n)].forEach(n=>{n=String(n||"").trim();if(n&&!m.has(whoKey(n)))m.set(whoKey(n),n)});return[...m.values()]}
+function renderGate(){const g=$("gate");if(g.hidden)return;const ns=gateNames();$("gNames").innerHTML=ns.length?ns.map(n=>`<button type="button" data-gn="${esc(n)}"><span class="pini" style="--pc:${colorFor(n)}">${esc(ini(n))}</span>${esc(n)}</button>`).join(""):""}
+function openGate(){$("gate").hidden=false;$("gIn").value="";renderGate();setTimeout(()=>{if(!gateNames().length)$("gIn").focus()},50)}
+function setName(n){n=String(n||"").trim().slice(0,40);if(!n)return;const w=$("who");w.value=n;try{localStorage.setItem("bp-who",n)}catch(e){}w.dispatchEvent(new Event("input"));w.dispatchEvent(new Event("change"));$("gate").hidden=true;toast("Olá, "+n+"!");if(pend)sendPos(pend);render()}
+$("gNames").addEventListener("click",e=>{const b=e.target.closest("[data-gn]");if(b)setName(b.dataset.gn)});
+$("gForm").addEventListener("submit",e=>{e.preventDefault();const v=$("gIn").value.trim();if(!v){$("gIn").focus();return}setName(v)});
+document.addEventListener("click",e=>{const b=e.target.closest('.pchip[data-go=""]');if(b)openGate()});
+
 // ---------- mostrar ----------
 let P;
 function render(){
@@ -1003,7 +1017,7 @@ function render(){
   const planned=P.day.reduce((s,d)=>s+d.rows.filter(r=>r.it).length,0);
   $("sList").textContent=places.length;$("sPlan").textContent=planned;$("sOver").textContent=P.over.length;
   if(!renderDays.c){renderDays.c=1;$("moreCred").textContent=Object.values(PHOTOS).map(p=>`, ${p.a} (${p.l})`).join("")}
-  renderDays();renderSug();renderTix();renderList();requestAnimationFrame(drawPeers);$("whoL1").innerHTML=$("whoL2").innerHTML=whoLegend();drawMap();$("wxSrc").textContent=wxSrc();
+  renderDays();renderSug();renderTix();renderList();renderGate();requestAnimationFrame(drawPeers);$("whoL1").innerHTML=$("whoL2").innerHTML=whoLegend();drawMap();$("wxSrc").textContent=wxSrc();
   $("legend").innerHTML=`<span><svg width="14" height="14" viewBox="0 0 14 14" style="vertical-align:middle;margin-right:6px"><rect x="1" y="1" width="12" height="12" rx="2" fill="var(--yel)" stroke="var(--ink)" stroke-width="1.5"/></svg>Hotel</span>`+P.day.map(d=>`<span><i style="background:var(${d.c})"></i>${d.sh} · ${pl(d.rows.filter(r=>r.it).length,"paragem","paragens")}</span>`).join("");
 }
 function stopHTML(r){
@@ -1137,6 +1151,7 @@ $("cpPlan").onclick=()=>{if(!places.length){toast("O plano está vazio");return}
   copyOut("O nosso plano, Berlim 11–14 dez\n\n"+P.day.map(d=>d.n+"\n"+(d.rows.map(r=>fmt(r.t)+"  "+(r.brk||info(r.it.p).name)).join("\n")||"Livre por agora")).join("\n\n")+(()=>{try{const g=PREF.grp||DGRP;const R=ridesOf().filter(r=>r.z!=="X");if(!R.length)return"";const T=tixPlan(R,+g.a||2,+g.k||0);return"\n\nBilhetes ("+(+g.a||DGRP.a)+" adultos"+(+g.k?" + "+g.k+" crianças":"")+"): "+eur(T.total)+"\n"+T.segs.map(x=>x.t==="d"?"- "+hName(x.from)+": validar 24 horas "+x.z+(x.g?" Pequeno Grupo":""):"- "+hName(x.r.h)+": 1 viagem "+x.r.z).join("\n")}catch(e){return""}})()+"\n\nSegunda 14 dez: voo do Pedro às 06:00 de BER","Envia a quem só quer ler o plano.")};
 const ro=new ResizeObserver(()=>P&&drawMap());ro.observe(mapEl);
 document.querySelectorAll("section").forEach((x,i)=>{if(!x.dataset.anc)x.dataset.anc="sec"+i});
+if(!($("who").value||"").trim())setTimeout(openGate,400);
 loadMine();merge();updBanner();liveWX();
 {let wt;$("who").addEventListener("input",()=>{clearTimeout(wt);wt=setTimeout(()=>{renderList();$("whoL1").innerHTML=$("whoL2").innerHTML=whoLegend()},400)})}
 (async()=>{

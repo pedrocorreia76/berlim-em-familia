@@ -114,6 +114,8 @@ button.on[data-act=must]{background:var(--yel);color:var(--yink);border-color:va
 .sheet select,.sheet input{flex:1 1 140px;min-height:42px}
 button.danger{border-color:var(--warn);color:var(--warn)}
 button.danger.arm{background:var(--warn);color:#fff}
+.leg a{color:inherit}
+.tix{margin-top:26px}.tix h3{margin:0 0 6px}.tix .rec{border-left:6px solid var(--yel);padding:10px 14px;background:var(--card);border-radius:0 8px 8px 0;margin:12px 0}.tix .rec b.big{font-size:20px}.tix ul{margin:6px 0 0;padding-left:20px}.tix li{margin:4px 0}.tix table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}.tix td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}.tix td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.tix tr.best td{font-weight:700}.grp{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:8px 0}.grp label{font-size:14px;display:flex;gap:8px;align-items:center}.grp select{min-height:38px}
 .over{margin-top:22px;border-left:6px solid var(--warn);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0}
 .list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .pl{display:flex;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
@@ -249,6 +251,7 @@ select.need{border-color:var(--warn);border-width:2px}
   </div>
   <div class="days" id="days"></div>
   <div id="over"></div>
+  <div class="tix box" id="tix"></div>
 </div></section>
 
 <section class="pad" style="padding-top:0"><div class="wrap">
@@ -617,7 +620,7 @@ $("parse").onclick=()=>{
 
 // ---------- planear ----------
 const km=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
-function travel(a,b){const d=km(a,b)*1.3;if(d<0.15)return{m:3,mode:"Mesmo ao lado"};const w=d/4.5*60;if(w<=20)return{m:Math.max(3,Math.round(w)),mode:"A pé"};if(d>16)return{m:Math.round(15+d*1.3),mode:"Comboio/carro"};return{m:Math.round(10+d*2.6),mode:"Metro/S-Bahn"}}
+function travel(a,b){const d=km(a,b)*1.3;if(d<0.15)return{m:3,mode:"Mesmo ao lado",a,b};const w=d/4.5*60;if(w<=20)return{m:Math.max(3,Math.round(w)),mode:"A pé",a,b};if(d>16)return{m:Math.round(15+d*1.3),mode:"Comboio (S-Bahn/regional)",tr:1,a,b};return{m:Math.round(10+d*2.6),mode:"Metro/S-Bahn/autocarro",tr:1,a,b}}
 function canDo(it,dow){const c=it.c;if(!c)return true;if(c.shut)return false;if(c.closed?.includes(dow))return false;if(c.days&&!c.days.includes(dow))return false;return true}
 const unver=(it,dow)=>!!(it.c?.h&&!it.c.h[dow]);
 const CATS=[["war","Guerra e Guerra Fria"],["mkt","Mercados de Natal"],["mus","Museus"],["see","Vistas e passeios"],["food","Comer"],["shop","Compras"]];
@@ -768,6 +771,72 @@ function plan(){
   return{day,over,needArea,skipped};
 }
 
+
+// ---------- transportes e bilhetes (preços VBB 2026 confirmados a 6 dez em vbb.de e sbahn.berlin) ----------
+const FARE={AB:{s:4.00,sr:2.50,c4:12.40,c4r:7.40,d:11.20,dr:7.40,g:35.30},ABC:{s:5.00,sr:3.50,c4:16.80,c4r:11.60,d:12.90,dr:8.00,g:37.70}};
+const FARE_SRC="Preços VBB 2026 em vbb.de e sbahn.berlin, confirmados a 6 dez 2026 (válidos até 31 dez; sobem a 1 jan 2027).";
+const WC={from:28.50,disc:{tower:[25,20],dom:[30,15],ddr:[25,13.90],technik:[37.5,15],tussauds:[25,22]}};
+const ZC={potsdam:1,oranien:1},ZX={seelow:1,south:1,rav:1};
+const DGRP={a:6,k:0};
+const eur=n=>n.toFixed(2).replace(".",",")+" €";
+const DN=["sexta","sábado","domingo","segunda"];
+const gmTransit=l=>"https://www.google.com/maps/dir/?api=1&origin="+l.a.lat+","+l.a.lon+"&destination="+l.b.lat+","+l.b.lon+"&travelmode="+(l.tr?"transit":"walking");
+function legHTML(l){if(!l)return"";const ic=l.tr?"🚇 ":l.mode==="A pé"?"🚶 ":"";
+  return `<span class="leg">${ic}${l.mode} ≈ ${dur(l.m)}${l.a?.lat&&l.b?.lat&&l.mode!=="Mesmo ao lado"?` · <a href="${esc(gmTransit(l))}" target="_blank" rel="noopener">${l.tr?"ver ligação":"ver caminho"}</a>`:""}</span>`}
+const zoneOf=l=>(ZX[l.a?.ar]||ZX[l.b?.ar])?"X":(ZC[l.a?.ar]||ZC[l.b?.ar])?"ABC":"AB";
+function ridesOf(){const R=[];P.day.forEach((d,di)=>{let last=null,lastEnd=0,back=false;
+  d.rows.forEach(r=>{if(r.leg?.tr)R.push({h:di*24+r.t-(r.it?r.leg.m/60:0),z:zoneOf(r.leg),di});if(r.back)back=true;if(r.it){last=r.it;lastEnd=r.t+r.it.dur/60}});
+  if(last&&!back){const l=travel(last,HOTEL);if(l.tr)R.push({h:di*24+Math.max(lastEnd,18.5)+1.25,z:zoneOf(l),di,home:1})}});
+  return R.sort((a,b)=>a.h-b.h)}
+function bestDay(z,A,K){const F=FARE[z];let best=null;for(let g=0;g<=Math.ceil((A+K)/5);g++){const rA=Math.max(0,A-5*g),rK=Math.max(0,K-Math.max(0,5*g-A));const c=g*F.g+rA*F.d+(rA?Math.max(0,rK-3*rA):rK)*F.dr;if(!best||c<best.c-1e-9)best={c,g,rA,rK:rA?Math.max(0,rK-3*rA):rK}}return best}
+function tixPlan(R,A,K){
+  const strip=z=>A*FARE[z].c4/4+K*FARE[z].c4r/4;
+  const win=z=>bestDay(z,A,K);
+  const n=R.length,dp=Array(n+1).fill(0),ch=Array(n);
+  for(let i=n-1;i>=0;i--){let best=strip(R[i].z)+dp[i+1],pick={t:"s"};
+    let j=i,z="AB";while(j<n&&R[j].h<R[i].h+24){if(R[j].z==="ABC")z="ABC";j++;const w=win(z);if(w.c+dp[j]<best){best=w.c+dp[j];pick={t:"d",j,z,g:w.g}}}
+    dp[i]=best;ch[i]=pick}
+  const segs=[],cnt={AB:0,ABC:0};let i=0;while(i<n){const c=ch[i];if(c.t==="s"){cnt[R[i].z]++;segs.push({t:"s",r:R[i]});i++}else{segs.push({t:"d",from:R[i].h,z:c.z,k:c.j-i,...win(c.z)});i=c.j}}
+  const cards=(m,card,single)=>m?Math.min(Math.ceil(m/4)*card,Math.floor(m/4)*card+(m%4)*single):0;
+  let total=segs.filter(x=>x.t==="d").reduce((a,x)=>a+x.c,0);
+  for(const z of ["AB","ABC"]){total+=cards(cnt[z]*A,FARE[z].c4,FARE[z].s);total+=K?cards(cnt[z]*K,FARE[z].c4r,FARE[z].sr):0}
+  return{segs,cnt,total}}
+function onlyStrips(R,A,K){const cnt={AB:0,ABC:0};R.forEach(r=>cnt[r.z]++);let t=0;for(const z of["AB","ABC"]){const m=cnt[z];if(!m)continue;const F=FARE[z];const cardsA=Math.min(Math.ceil(m*A/4)*F.c4,Math.floor(m*A/4)*F.c4+(m*A%4)*F.s);const cardsK=K?Math.min(Math.ceil(m*K/4)*F.c4r,Math.floor(m*K/4)*F.c4r+(m*K%4)*F.sr):0;t+=cardsA+cardsK}return t}
+function dayPasses(R,A,K){let t=0;[0,1,2].forEach(di=>{const rs=R.filter(r=>r.di===di);if(!rs.length)return;const z=rs.some(r=>r.z==="ABC")?"ABC":"AB";t+=bestDay(z,A,K).c});return t}
+const hName=h=>DN[Math.floor(h/24)]+" "+fmt(h%24);
+function renderTix(){const el=$("tix");if(!el)return;
+  const g=PREF.grp||DGRP,A=+g.a||DGRP.a,K=+g.k||0;
+  const opt=(n,v,lo,hi)=>Array.from({length:hi-lo+1},(_,i)=>i+lo).map(x=>`<option value="${x}"${x===v?" selected":""}>${x}</option>`).join("");
+  let h=`<h3>🚇 Transportes e bilhetes</h3><p class="hint" style="margin:0">Contamos as viagens de metro, S-Bahn, elétrico ou autocarro do plano (incluindo o regresso ao hotel à noite) e escolhemos os bilhetes mais baratos. Muda sozinho quando o plano muda.</p>
+  <div class="grp"><label>Adultos (15+)<select id="gA">${opt(0,A,1,10)}</select></label><label>Crianças 6–14<select id="gK">${opt(0,K,0,6)}</select></label></div>
+  <p class="hint" style="margin:0">${prefDoc&&canWrite?"Este número muda a conta para toda a família.":"Este número só muda a conta neste telemóvel."}</p>`;
+  if(!places.length||!P){el.innerHTML=h+`<p>Quando houver lugares no plano, aparece aqui que bilhetes comprar.</p>`;bindTix();return}
+  const Rall=ridesOf(),R=Rall.filter(r=>r.z!=="X"),X=Rall.filter(r=>r.z==="X");
+  const per=[0,1,2].map(di=>Rall.filter(r=>r.di===di).length);
+  if(!Rall.length){el.innerHTML=h+`<div class="rec">Com este plano fazem tudo <b>a pé</b> a partir do hotel. Não precisam de bilhete (só para o aeroporto, ver em baixo).</div>`+entriesHTML(A,K)+tixFoot(0,A);bindTix();return}
+  const T=tixPlan(R,A,K),S=onlyStrips(R,A,K),D=dayPasses(R,A,K);
+  const who=`${A} ${A===1?"adulto":"adultos"}${K?` + ${K} ${K===1?"criança":"crianças"}`:""}`;
+  const steps=T.segs.map(x=>x.t==="d"?`<li><b>${hName(x.from)}</b>: validar ${[x.g?`<b>${x.g} ${x.g===1?"bilhete":"bilhetes"} 24 horas Pequeno Grupo ${x.z}</b> ("24-Stunden-Karte Kleingruppe", até 5 pessoas, ${eur(FARE[x.z].g)}${x.g>1?" cada":""})`:"",x.rA?`<b>${x.rA} ${x.rA===1?"bilhete":"bilhetes"} 24 horas ${x.z}</b> (${eur(FARE[x.z].d)}${x.rA>1?" cada":""})`:"",x.rK?`<b>${x.rK} 24 horas ${x.z} de criança</b> (${eur(FARE[x.z].dr)} cada)`:""].filter(Boolean).join(" + ")}${K&&x.rA&&!x.rK?"; até 3 crianças de 6–14 anos viajam grátis com cada adulto":""} = ${eur(x.c)}. Dá para ${pl(x.k,"viagem","viagens")} até ${hName(x.from+24)}.</li>`:`<li><b>${hName(x.r.h)}</b>: 1 viagem${x.r.home?" de regresso ao hotel":""}, cada pessoa com um bilhete de viagem ${x.r.z} (cartão de 4 viagens ou simples)</li>`);
+  const nS=T.cnt.AB+T.cnt.ABC;
+  h+=`<div class="rec">Para ${who}, o mais barato é <b class="big">${eur(T.total)}</b> no total.<ul>${steps.join("")}</ul>${nS?`<p class="hint" style="margin:8px 0 0">Viagens soltas: comprem cartões de 4 viagens (AB ${eur(FARE.AB.c4)}, ou ${eur(FARE.AB.c4r)} criança), que dão para várias pessoas e dias, ou bilhetes simples (AB ${eur(FARE.AB.s)}). Cada viagem vale 2 horas numa direção, com mudanças de linha, sem volta.</p>`:""}</div>`;
+  h+=`<p style="margin:6px 0 0">Viagens no plano: ${[0,1,2].map(di=>`${P.day[di].sh} ${per[di]}`).join(" · ")}.</p>`;
+  h+=`<table><tr${Math.abs(T.total-S)<.01?' class="best"':""}><td>Só bilhetes de viagem (simples e de 4 viagens)</td><td class="n">${eur(S)}</td></tr><tr${Math.abs(T.total-D)<.01?' class="best"':""}><td>Um bilhete de 24 horas por cada dia com transporte</td><td class="n">${eur(D)}</td></tr><tr class="best"><td>Recomendado (em cima)</td><td class="n">${eur(T.total)}</td></tr></table>`;
+  if(X.length)h+=`<div class="over">Ida a ${[...new Set(X.map(r=>DN[Math.floor(r.h/24)]))].join(" e ")} para fora da zona ABC (Seelow, Halbe/Wünsdorf ou Ravensbrück): precisam de bilhete regional, que não está nesta conta. Vejam o preço em bvg.de antes de ir.</div>`;
+  el.innerHTML=h+entriesHTML(A,K)+tixFoot(Math.min(tixPlan(R,1,0).total,T.total/A),A);bindTix()}
+const priceNum=t=>{if(!t)return null;const s=String(t);if(/^(grátis|entrada grátis|exposições grátis|exposição principal grátis|parte grátis)/i.test(s))return{v:0};const m=s.match(/(\d+(?:,\d+)?)\s*(?:–[\d,]+\s*)?€/);return m?{v:parseFloat(m[1].replace(",",".")),from:/desde|–|sex |por visita|por ala|online/i.test(s.split("·")[0])}:null};
+function entriesHTML(A,K){if(!P)return"";const seen=new Set(),known=[],unk=[];P.day.forEach(d=>d.rows.forEach(r=>{const it=r.it;if(!it||seen.has(it.p.id))return;seen.add(it.p.id);if(it.k==="out"&&!it.c?.price)return;const pn=priceNum(it.c?.price);if(pn)known.push([it.name,pn]);else if(it.k!=="food"&&it.k!=="out"&&it.k!=="mkt"&&it.k!=="shop")unk.push(it.name)}));
+  if(!known.length&&!unk.length)return"";const per=known.reduce((a,[,p])=>a+p.v,0),anyFrom=known.some(([,p])=>p.from);
+  return `<h3 style="margin-top:18px">Entradas do plano</h3>${!per&&!anyFrom?`<p style="margin:0">Todos os lugares do plano com preço confirmado são <b>grátis</b>.</p>`:`<p style="margin:0">Preço normal de adulto: <b>${anyFrom?"pelo menos ":""}${eur(per)} por pessoa</b>, ${anyFrom?"pelo menos ":""}<b>${eur(per*A)}</b> para ${A} ${A===1?"adulto":"adultos"}${K?" (as crianças pagam menos ou nada; vejam cada lugar)":""}.</p>`}<details><summary>Ver lugar a lugar</summary><table>${known.map(([n,p])=>`<tr><td>${esc(n)}</td><td class="n">${p.v?(p.from?"desde ":"")+eur(p.v):"grátis"}</td></tr>`).join("")}</table></details>${unk.length?`<p class="hint" style="margin:6px 0 0">Sem preço confirmado (não entra na conta): ${unk.map(esc).join(", ")}.</p>`:""}<p class="hint" style="margin:6px 0 0">Estudante: muitos museus têm preço reduzido para estudantes com cartão, mas não confirmámos lugar a lugar, por isso a conta usa o preço normal. Levem o cartão de estudante e perguntem na bilheteira. Nos transportes contámos o estudante como adulto.</p>`}
+function tixFoot(per1,A){
+  const pd=[],seen=new Set();P?.day.forEach(d=>d.rows.forEach(r=>{const id=r.it?.p.cat;if(id&&WC.disc[id]&&!seen.has(id)){seen.add(id);pd.push([r.it.name,...WC.disc[id]])}}));
+  const sav=pd.reduce((a,[n,pc,pr])=>a+pr*pc/100,0),val=per1+sav;
+  let w=`<h3 style="margin-top:18px">E a Berlin WelcomeCard?</h3><p style="margin:0">Junta transportes e descontos em atrações. Conta por horas (48 h ou 72 h a partir de quando se valida) e até 3 crianças de 6–14 anos viajam grátis com cada adulto. Preço: <b>a partir de ${eur(WC.from)}</b> por adulto (o preço exato de cada duração não estava no site oficial quando vimos).</p>`;
+  w+=`<p style="margin:8px 0 0">Para este plano, por adulto: transportes ${eur(per1)}${pd.length?` + descontos anunciados ${eur(sav)} (${pd.map(([n,pc])=>esc(n)+" "+String(pc).replace(".",",")+"%").join(", ")}, calculados sobre os preços que temos)`:" (nenhum lugar do plano tem desconto confirmado)"} = <b>${eur(val)}</b>.</p>`;
+  w+=val<WC.from?`<div class="rec"><b>Não compensa</b> para este plano: o cartão custa pelo menos ${eur(WC.from)} e só poupariam ${eur(val)}. Fiquem com os bilhetes em cima.</div>`:`<div class="rec"><b>Pode compensar</b>: vale a pena se o cartão para os vossos dias custar menos de ${eur(val)} por adulto. Vejam o preço exato em visitberlin.de/welcomecard antes de comprar.</div>`;
+  w+=`<h3 style="margin-top:18px">Aeroporto BER</h3><p style="margin:0">BER fica na zona C, por isso precisam de bilhete <b>ABC</b>: simples ${eur(FARE.ABC.s)} (criança ${eur(FARE.ABC.sr)}). Se chegarem e forem logo passear, um bilhete 24 horas ABC (${eur(FARE.ABC.d)}) validado no aeroporto dá para o resto do dia e a manhã seguinte.</p>`;
+  return w+`<p class="hint" style="margin:12px 0 0">${FARE_SRC} WelcomeCard: visitberlin.de, 6 dez 2026. Os bilhetes de 24 horas contam 24 horas a partir de quando se validam. Validem os bilhetes de papel nas máquinas antes de entrar. Ligações e tempos são estimativas: toquem em "ver ligação" para o horário real.</p>`}
+function bindTix(){const a=$("gA"),k=$("gK");if(a)a.onchange=k.onchange=()=>setPref({grp:{a:+$("gA").value,k:+$("gK").value}})}
+
 // ---------- mostrar ----------
 let P;
 function render(){
@@ -775,13 +844,13 @@ function render(){
   const planned=P.day.reduce((s,d)=>s+d.rows.filter(r=>r.it).length,0);
   $("sList").textContent=places.length;$("sPlan").textContent=planned;$("sOver").textContent=P.over.length;
   if(!renderDays.c){renderDays.c=1;$("moreCred").textContent=Object.values(PHOTOS).map(p=>`, ${p.a} (${p.l})`).join("")}
-  renderDays();renderList();drawMap();$("wxSrc").textContent=wxSrc();
+  renderDays();renderTix();renderList();drawMap();$("wxSrc").textContent=wxSrc();
   $("legend").innerHTML=`<span><svg width="14" height="14" viewBox="0 0 14 14" style="vertical-align:middle;margin-right:6px"><rect x="1" y="1" width="12" height="12" rx="2" fill="var(--yel)" stroke="var(--ink)" stroke-width="1.5"/></svg>Hotel</span>`+P.day.map(d=>`<span><i style="background:var(${d.c})"></i>${d.sh} · ${pl(d.rows.filter(r=>r.it).length,"paragem","paragens")}</span>`).join("");
 }
 function stopHTML(r){
-  if(r.brk)return `<div class="stop brk"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b">${r.leg?`<span class="leg">${r.leg.mode} ≈ ${dur(r.leg.m)}</span>`:""}<div class="n">${r.brk}</div>${r.free?`<div class="d">Dá para mais um lugar aqui. Adicionem-no lá em cima.</div>`:""}</div></div>`;
+  if(r.brk)return `<div class="stop brk"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b">${legHTML(r.leg)}<div class="n">${r.brk}</div>${r.free?`<div class="d">Dá para mais um lugar aqui. Adicionem-no lá em cima.</div>`:""}</div></div>`;
   const it=r.it,c=it.c,id=esc(it.p.id);
-  return `<div class="stop"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b">${r.leg?`<span class="leg">${r.leg.mode} ≈ ${dur(r.leg.m)}</span>`:""}<div class="n">${it.p.must?'<span class="star">★</span> ':""}<a href="${esc(gmURL(it))}" target="_blank" rel="noopener" title="Abrir no Google Maps">${esc(it.name)}</a></div><div class="d">${esc(AREAS[it.ar]?.n||"")}</div>${c?.hs?`<div class="d">${esc(c.hs)} <span style="opacity:.75">(${c.src})</span></div>`:""}${c?.info?`<details><summary>Mais info</summary>${esc(c.info)}</details>`:""}${!c?.hs&&it.k!=="out"?`<div class="d">Horário não confirmado: vejam antes de ir</div>`:""}${r.fixed?`<div class="fixb">🔒 Já reservado: ${DAYS[+it.p.pin]?.sh.toLowerCase()||""} às ${fmt(it.at)}. O resto do dia arruma-se à volta.</div>`:c?.book?`<div class="w">Reservar antes: ${esc(c.book)}</div>`:""}${r.w.map(x=>`<div class="w">${x}</div>`).join("")}<div class="sctl"><button class="${it.p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!it.p.must}" aria-label="Imperdível" title="${it.p.must?"Imperdível (tocar para tirar)":"Marcar como imperdível"}">${it.p.must?"★":"☆"}</button><select data-act="move" data-id="${id}" aria-label="Mudar de dia ou saltar"><option value="">Mudar…</option>${DAYS.map((x,i)=>`<option value="${i}">Para ${x.sh.toLowerCase()}</option>`).join("")}<option value="any">Qualquer dia</option><option value="skip">Saltar (fica na lista)</option>${it.at!=null?`<option value="unfix">Tirar a hora marcada</option>`:`<option value="fix">Já temos hora marcada…</option>`}<option value="del">Retirar da lista</option></select><select data-act="dur" data-id="${id}" aria-label="Tempo neste lugar"><option value="">⏱ ${dur(it.dur)}</option>${[15,30,45,60,90,120,180].filter(m=>m!==it.dur).map(m=>`<option value="${m}">Ficar ${dur(m)}</option>`).join("")}${it.ud?`<option value="0">Tempo sugerido</option>`:""}</select></div></div></div>`;
+  return `<div class="stop"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b">${legHTML(r.leg)}<div class="n">${it.p.must?'<span class="star">★</span> ':""}<a href="${esc(gmURL(it))}" target="_blank" rel="noopener" title="Abrir no Google Maps">${esc(it.name)}</a></div><div class="d">${esc(AREAS[it.ar]?.n||"")}</div>${c?.hs?`<div class="d">${esc(c.hs)} <span style="opacity:.75">(${c.src})</span></div>`:""}${c?.info?`<details><summary>Mais info</summary>${esc(c.info)}</details>`:""}${!c?.hs&&it.k!=="out"?`<div class="d">Horário não confirmado: vejam antes de ir</div>`:""}${r.fixed?`<div class="fixb">🔒 Já reservado: ${DAYS[+it.p.pin]?.sh.toLowerCase()||""} às ${fmt(it.at)}. O resto do dia arruma-se à volta.</div>`:c?.book?`<div class="w">Reservar antes: ${esc(c.book)}</div>`:""}${r.w.map(x=>`<div class="w">${x}</div>`).join("")}<div class="sctl"><button class="${it.p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!it.p.must}" aria-label="Imperdível" title="${it.p.must?"Imperdível (tocar para tirar)":"Marcar como imperdível"}">${it.p.must?"★":"☆"}</button><select data-act="move" data-id="${id}" aria-label="Mudar de dia ou saltar"><option value="">Mudar…</option>${DAYS.map((x,i)=>`<option value="${i}">Para ${x.sh.toLowerCase()}</option>`).join("")}<option value="any">Qualquer dia</option><option value="skip">Saltar (fica na lista)</option>${it.at!=null?`<option value="unfix">Tirar a hora marcada</option>`:`<option value="fix">Já temos hora marcada…</option>`}<option value="del">Retirar da lista</option></select><select data-act="dur" data-id="${id}" aria-label="Tempo neste lugar"><option value="">⏱ ${dur(it.dur)}</option>${[15,30,45,60,90,120,180].filter(m=>m!==it.dur).map(m=>`<option value="${m}">Ficar ${dur(m)}</option>`).join("")}${it.ud?`<option value="0">Tempo sugerido</option>`:""}</select></div></div></div>`;
 }
 function renderDays(){
   if(!places.length){$("days").innerHTML=`<div class="empty" style="grid-column:1/-1"><b style="color:var(--ink)">O plano aparece aqui assim que adicionarem lugares.</b><br>Escreve um lugar lá em cima, cola a lista do Google Maps, ou toca nas ideias.</div>`;$("over").innerHTML="";return}
@@ -904,7 +973,7 @@ const listText=arr=>{const who=($("who").value||"").trim();return `Berlim em Fam
 $("cpList").onclick=()=>{if(!places.length){toast("A lista está vazia");return}copyOut(listText(places),"Envia por WhatsApp ou email. Quem receber cola em Adicionar lugares → Colar uma lista.")};
 $("sendMine").onclick=()=>{copyOut(listText(mine),"Envia isto ao Pedro por WhatsApp. Ele cola na página e os teus lugares entram na lista de todos.");$("cpOut").scrollIntoView({block:"center"})};
 $("cpPlan").onclick=()=>{if(!places.length){toast("O plano está vazio");return}
-  copyOut("O nosso plano, Berlim 11–14 dez\n\n"+P.day.map(d=>d.n+"\n"+(d.rows.map(r=>fmt(r.t)+"  "+(r.brk||info(r.it.p).name)).join("\n")||"Livre por agora")).join("\n\n")+"\n\nSegunda 14 dez: voo do Pedro às 06:00 de BER","Envia a quem só quer ler o plano.")};
+  copyOut("O nosso plano, Berlim 11–14 dez\n\n"+P.day.map(d=>d.n+"\n"+(d.rows.map(r=>fmt(r.t)+"  "+(r.brk||info(r.it.p).name)).join("\n")||"Livre por agora")).join("\n\n")+(()=>{try{const g=PREF.grp||DGRP;const R=ridesOf().filter(r=>r.z!=="X");if(!R.length)return"";const T=tixPlan(R,+g.a||2,+g.k||0);return"\n\nBilhetes ("+(+g.a||DGRP.a)+" adultos"+(+g.k?" + "+g.k+" crianças":"")+"): "+eur(T.total)+"\n"+T.segs.map(x=>x.t==="d"?"- "+hName(x.from)+": validar 24 horas "+x.z+(x.g?" Pequeno Grupo":""):"- "+hName(x.r.h)+": 1 viagem "+x.r.z).join("\n")}catch(e){return""}})()+"\n\nSegunda 14 dez: voo do Pedro às 06:00 de BER","Envia a quem só quer ler o plano.")};
 const ro=new ResizeObserver(()=>P&&drawMap());ro.observe(mapEl);
 loadMine();merge();updBanner();liveWX();
 (async()=>{

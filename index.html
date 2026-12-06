@@ -122,7 +122,7 @@ button.danger.arm{background:var(--warn);color:#fff}
 .list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .pl{display:flex;gap:12px;border:1px solid var(--line);border-left:6px solid var(--pc,var(--line));border-radius:10px;padding:10px;background:var(--bg)}
 .peers{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line);font-size:13px}
-.peers .wrap{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding-top:6px;padding-bottom:6px}
+.peers .wrap{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;padding:6px 16px}
 .pchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 10px 2px 2px;font-size:13px;min-height:28px;cursor:pointer}
 .pini{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--pc);color:#fff;font:700 11px/1 system-ui,sans-serif;letter-spacing:.02em}
 .peers details{margin-left:auto}.peers summary{cursor:pointer;color:var(--mut)}.peers ol{margin:6px 0 4px;padding-left:18px;max-height:40vh;overflow:auto}.peers li{margin:2px 0}
@@ -910,7 +910,7 @@ addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;const a=myA
 let scrollT;addEventListener("scroll",()=>{requestAnimationFrame(drawPeers);if(Date.now()-lastMouse<3000)return;clearTimeout(scrollT);scrollT=setTimeout(()=>{const a=viewAnchor();if(a)sendPos({...a,m:"v"})},120)},{passive:true});
 addEventListener("resize",()=>requestAnimationFrame(drawPeers));
 setInterval(()=>{if(LIVE&&pend)flushPos();drawPeers()},20000);
-function drawPeers(){const lay=$("cursors");if(!lay)return;const now=Date.now();const list=Object.entries(PEERS).filter(([,p])=>p&&now-p.seen<75000);
+function drawPeers(){const lay=$("cursors");if(!lay)return;const now=Date.now();const list=(()=>{const by=new Map();for(const e of Object.entries(PEERS)){const p=e[1];if(!p||now-p.seen>=75000)continue;const k=whoKey(p.n)||e[0];if(whoKey(p.n)===whoKey(meName())&&p.n)continue;const o=by.get(k);if(!o||o[1].seen<p.seen)by.set(k,e)}return[...by.values()]})();
   const bar=$("peers");if(!LIVE){bar.hidden=true;lay.innerHTML="";return}bar.hidden=false;
   const me=meName();
   $("peersIn").innerHTML=`<span style="color:var(--mut)">Agora aqui:</span><button type="button" class="pchip" data-go="" title="Mudar o meu nome"><span class="pini" style="--pc:${colorFor(me)}">${esc(ini(me))}</span>${me?esc(me):"tu"} (tu)</button>`+list.map(([id,p])=>`<button type="button" class="pchip" data-go="${esc(id)}"><span class="pini" style="--pc:${colorFor(p.n)}">${esc(ini(p.n))}</span>${p.n?esc(p.n):"sem nome"}</button>`).join("")+(list.length?"":`<span class="hint" style="margin:0">só tu, por agora</span>`)+(FEED.length?`<details id="feedD"${drawPeers.open?" open":""}><summary>Últimas mudanças (${FEED.length})</summary><ol>${FEED.slice(0,12).map(f=>`<li><span class="pini" style="--pc:${f.c};width:18px;height:18px;font-size:9px;vertical-align:-4px">${esc(ini(f.n))}</span> ${fmt(f.h)} · ${esc(f.txt)}</li>`).join("")}</ol></details>`:"");
@@ -1151,6 +1151,7 @@ $("cpPlan").onclick=()=>{if(!places.length){toast("O plano está vazio");return}
   copyOut("O nosso plano, Berlim 11–14 dez\n\n"+P.day.map(d=>d.n+"\n"+(d.rows.map(r=>fmt(r.t)+"  "+(r.brk||info(r.it.p).name)).join("\n")||"Livre por agora")).join("\n\n")+(()=>{try{const g=PREF.grp||DGRP;const R=ridesOf().filter(r=>r.z!=="X");if(!R.length)return"";const T=tixPlan(R,+g.a||2,+g.k||0);return"\n\nBilhetes ("+(+g.a||DGRP.a)+" adultos"+(+g.k?" + "+g.k+" crianças":"")+"): "+eur(T.total)+"\n"+T.segs.map(x=>x.t==="d"?"- "+hName(x.from)+": validar 24 horas "+x.z+(x.g?" Pequeno Grupo":""):"- "+hName(x.r.h)+": 1 viagem "+x.r.z).join("\n")}catch(e){return""}})()+"\n\nSegunda 14 dez: voo do Pedro às 06:00 de BER","Envia a quem só quer ler o plano.")};
 const ro=new ResizeObserver(()=>P&&drawMap());ro.observe(mapEl);
 document.querySelectorAll("section").forEach((x,i)=>{if(!x.dataset.anc)x.dataset.anc="sec"+i});
+[...document.body.children].forEach((x,i)=>{if(!x.dataset.anc&&!/^(SCRIPT|STYLE)$/.test(x.tagName)&&x.id!=="cursors")x.dataset.anc="b"+i});
 if(!($("who").value||"").trim())setTimeout(openGate,400);
 loadMine();merge();updBanner();liveWX();
 {let wt;$("who").addEventListener("input",()=>{clearTimeout(wt);wt=setTimeout(()=>{renderList();$("whoL1").innerHTML=$("whoL2").innerHTML=whoLegend()},400)})}
@@ -1193,7 +1194,7 @@ const PR=FB.replace(/places$/,"presence");
   if(!db){clearTimeout(timer);updBanner();return}
   col=db.collection("places");
   try{if(db.live){LIVE=db.live(CID,ps=>{PEERS=ps;drawPeers()})}else{const room=await window.claude?.use?.("room").catch(()=>null);if(room){LIVE={set:st=>room.presence({live:st}).catch(()=>{})};room.onPeers(ch=>{const P2={};for(const p of ch.peers){if(p.sameTab||p.kind!=="viewer")continue;const st=p.presence?.live;if(st&&typeof st==="object")P2[p.peer]={...st,seen:Date.now()}}PEERS=P2;drawPeers()},()=>{LIVE=null;drawPeers()})}}
-    if(LIVE){const a=viewAnchor();if(a)sendPos({...a,m:"v"});drawPeers();$("who").addEventListener("input",()=>{if(pend)sendPos(pend)})}}catch(e){LIVE=null}
+    if(LIVE){const a=viewAnchor();if(a)sendPos({...a,m:"v"});setTimeout(()=>{if(!pend){const b=viewAnchor();if(b)sendPos({...b,m:"v"})}},1500);drawPeers();$("who").addEventListener("input",()=>{if(pend)sendPos(pend)})}}catch(e){LIVE=null}
   try{const u=await window.claude.use("user");const w=await u?.can?.("data.write");canWrite=w!==false}catch(e){canWrite=true}
   prefDoc=db.doc("settings/prefs");
   prefUnsub=prefDoc.onSnapshot(d=>{if(!canWrite)return;const v=d.exists?d.data():null;if(v){if(prefOK&&v.pc&&v.pc!==CID&&JSON.stringify({...v,pb:0,pc:0})!==JSON.stringify({...PREF,pb:0,pc:0}))note(v.pb||"","mudou as escolhas do plano (ritmo, ♥/✕, número de pessoas…)");PREF={...DEFP,...v};prefOK=true}else loadLocalPref();render()},()=>{prefDoc=null});

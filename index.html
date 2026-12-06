@@ -293,7 +293,7 @@ select.need{border-color:var(--warn);border-width:2px}
   Horários e preços dos sites oficiais, com a data em que foram confirmados ao lado de cada um. Sem horário = não confirmado: vejam antes de ir. As posições dos lugares foram confirmadas no OpenStreetMap a 3 dez (lugares grandes, como parques ou ruas, aparecem num ponto do meio). Os tempos de viagem são estimativas pela distância, não horários reais. Os tempos em cada lugar são sugestões: mudem-nos em ⏱. Mapa © colaboradores do OpenStreetMap. Fotos da Wikimedia Commons: Dietmar Rabich (CC BY-SA 4.0), Perituss (CC0), Andreas Trojak (CC BY 2.0), Philip Pikart (CC BY-SA 3.0), Arne Hückelheim (CC BY-SA 3.0), Chris Alban Hansen (CC BY-SA 2.0), Anton Porsche (CC BY-SA 4.0), Leonhard Lenz (CC0), dronepicr (CC BY 2.0)<span id="moreCred"></span>.
 </div></footer>
 <div class="sheet" id="fixSheet" hidden role="dialog" aria-label="Hora marcada"><b>Hora marcada: <span id="fixName"></span></b><div class="hint" style="margin:4px 0 0">Para visitas já reservadas. Fica fixa e o resto do dia arruma-se à volta.</div><div class="row"><select id="fixDay" aria-label="Dia"></select><input id="fixTime" inputmode="numeric" placeholder="17:45" aria-label="Hora"></div><div class="row"><button type="button" id="fixOk">Guardar</button><button type="button" class="ghost" id="fixCancel">Cancelar</button></div></div>
-<div class="sheet" id="rndSheet" hidden role="dialog" aria-label="Plano ao calhas"><b>Plano ao calhas</b><div class="hint" style="margin:4px 0 0">Escolho lugares do catálogo à sorte e faço os três dias. Substitui a lista atual (a visita com hora marcada fica). Dá para desfazer.</div><div class="row"><button type="button" data-rnd="relaxed" class="ghost">Calmo</button><button type="button" data-rnd="normal">Normal</button><button type="button" data-rnd="packed" class="ghost">Intenso</button></div><div class="row"><button type="button" class="ghost" id="rndCancel">Cancelar</button></div></div>
+<div class="sheet" id="rndSheet" hidden role="dialog" aria-label="Plano ao calhas"><b>Plano ao calhas</b><div class="hint" style="margin:4px 0 0">Escolho lugares do catálogo à sorte e faço os três dias. Substitui a lista atual (a visita com hora marcada fica). Dá para desfazer.</div><label style="display:block;margin-top:10px;font-weight:600;font-size:14px">Para quem? (fica com o teu nome e cor)<input id="who3" placeholder="o teu nome" autocomplete="off"></label><div class="row"><button type="button" data-rnd="relaxed" class="ghost">Calmo</button><button type="button" data-rnd="normal">Normal</button><button type="button" data-rnd="packed" class="ghost">Intenso</button></div><div class="row"><button type="button" class="ghost" id="rndCancel">Cancelar</button></div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -940,9 +940,10 @@ async function clearAll(){
   if(!dbDone)sh.forEach(p=>{OV[p.id]={...(OV[p.id]||{}),hidden:true}});saveOV();updBanner();merge();
   return{fx,dbDone,undo:async()=>{mine=oldMine;saveMine();OV=oldOV;saveOV();if(dbDone)await Promise.all(backup.map(d=>col.add(d))).catch(()=>toast("Não deu para desfazer tudo"));updBanner();merge()}};
 }
-$("rndOpen").onclick=$("rndOpen2").onclick=()=>{$("rndSheet").hidden=false};
+$("rndOpen").onclick=$("rndOpen2").onclick=()=>{$("who3").value=$("who").value;$("rndSheet").hidden=false};
+$("who3").addEventListener("input",()=>{const w=$("who3");w.classList.remove("need");$("who").value=w.value;try{localStorage.setItem("bp-who",w.value)}catch(e){}$("who").dispatchEvent(new Event("input"))});
 $("rndCancel").onclick=()=>{$("rndSheet").hidden=true};
-$("rndSheet").addEventListener("click",async e=>{const b=e.target.closest("[data-rnd]");if(!b)return;$("rndSheet").hidden=true;
+$("rndSheet").addEventListener("click",async e=>{const b=e.target.closest("[data-rnd]");if(!b)return;if(!($("who").value||"").trim()){const w=$("who3");w.classList.add("need");w.focus();toast("Escreve primeiro o teu nome");return}$("rndSheet").hidden=true;
   const pace=b.dataset.rnd,N={relaxed:8,normal:11,packed:15}[pace],oldPref=PREF;
   const keep=new Set(places.filter(keepFx).map(p=>p.cat));
   const wetAny=[5,6,0].some(d=>wetness(d)>.4);

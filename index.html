@@ -118,7 +118,9 @@ button.danger.arm{background:var(--warn);color:#fff}
 .tix{margin-top:26px}.tix h3{margin:0 0 6px}.tix .rec{border-left:6px solid var(--yel);padding:10px 14px;background:var(--card);border-radius:0 8px 8px 0;margin:12px 0}.tix .rec b.big{font-size:20px}.tix ul{margin:6px 0 0;padding-left:20px}.tix li{margin:4px 0}.tix table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}.tix td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}.tix td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.tix tr.best td{font-weight:700}.grp{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:8px 0}.grp label{font-size:14px;display:flex;gap:8px;align-items:center}.grp select{min-height:38px}
 .over{margin-top:22px;border-left:6px solid var(--warn);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0}
 .list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
-.pl{display:flex;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
+.pl{display:flex;gap:12px;border:1px solid var(--line);border-left:6px solid var(--pc,var(--line));border-radius:10px;padding:10px;background:var(--bg)}
+.who{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;line-height:1;padding:3px 8px 3px 6px;border-radius:999px;background:color-mix(in srgb,var(--pc) 18%,transparent);color:var(--ink);white-space:nowrap;vertical-align:2px}.who::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--pc)}
+.whoLeg{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 14px;font-size:14px;color:var(--mut)}
 .pl img,.pl .ph{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:var(--card)}
 .pl .ph{display:grid;place-items:center;font:700 22px "Barlow Condensed",sans-serif;color:var(--mut)}
 .pl .x{flex:1}
@@ -249,6 +251,7 @@ select.need{border-color:var(--warn);border-width:2px}
     <button type="button" class="rndbtn" id="rndOpen">🎲 Sem ideias? Plano ao calhas</button>
     <div class="pbtn"><button type="button" id="shuffle">Baralhar os dias</button><button type="button" class="ghost" id="resetP">Repor</button><button type="button" class="ghost danger" data-clear>Limpar tudo</button></div>
   </div>
+  <div id="whoL1"></div>
   <div class="days" id="days"></div>
   <div id="over"></div>
   <div class="tix box" id="tix"></div>
@@ -263,6 +266,7 @@ select.need{border-color:var(--warn);border-width:2px}
     <button type="button" class="ghost danger" data-clear>Limpar a lista e recomeçar</button>
   </div>
   <div id="cpOut" hidden><p class="hint" id="cpMsg"></p><textarea id="cpText" readonly></textarea></div>
+  <div id="whoL2"></div>
   <div class="list" id="list"></div>
 </div></section>
 
@@ -837,20 +841,32 @@ function tixFoot(per1,A){
   return w+`<p class="hint" style="margin:12px 0 0">${FARE_SRC} WelcomeCard: visitberlin.de, 6 dez 2026. Os bilhetes de 24 horas contam 24 horas a partir de quando se validam. Validem os bilhetes de papel nas máquinas antes de entrar. Ligações e tempos são estimativas: toquem em "ver ligação" para o horário real.</p>`}
 function bindTix(){const a=$("gA"),k=$("gK");if(a)a.onchange=k.onchange=()=>setPref({grp:{a:+$("gA").value,k:+$("gK").value}})}
 
+
+// ---------- cor por pessoa ----------
+const PCOL=["#e4572e","#2e86ab","#9b59b6","#e0a400","#17a589","#d63384","#5d6d7e","#8d6e3f","#3a9d23","#c0392b"];
+const whoKey=b=>String(b||"").trim().toLowerCase();
+function whoColors(){const first={};places.forEach(p=>{const k=whoKey(p.by);if(!k)return;if(!(k in first)||p.t<first[k].t)first[k]={t:p.t,n:String(p.by).trim()}});
+  const ks=Object.keys(first).sort((a,b)=>first[a].t-first[b].t);const m={};ks.forEach((k,i)=>m[k]={c:PCOL[i%PCOL.length],n:first[k].n});return m}
+let WHO={};
+const whoBadge=b=>{const w=WHO[whoKey(b)];return w?`<span class="who" style="--pc:${w.c}">${esc(w.n)}</span>`:""};
+const whoVar=b=>{const w=WHO[whoKey(b)];return w?` style="--pc:${w.c}"`:""};
+function whoLegend(){const v=Object.values(WHO);if(!v.length)return"";const none=places.some(p=>!whoKey(p.by));
+  return `<div class="whoLeg"><span>Quem escolheu:</span>${v.map(w=>`<span class="who" style="--pc:${w.c}">${esc(w.n)}</span>`).join("")}${none?`<span class="who" style="--pc:var(--line)">sem nome</span>`:""}</div>`}
+
 // ---------- mostrar ----------
 let P;
 function render(){
-  P=plan();renderPrefs();renderIdeas();
+  WHO=whoColors();P=plan();renderPrefs();renderIdeas();
   const planned=P.day.reduce((s,d)=>s+d.rows.filter(r=>r.it).length,0);
   $("sList").textContent=places.length;$("sPlan").textContent=planned;$("sOver").textContent=P.over.length;
   if(!renderDays.c){renderDays.c=1;$("moreCred").textContent=Object.values(PHOTOS).map(p=>`, ${p.a} (${p.l})`).join("")}
-  renderDays();renderTix();renderList();drawMap();$("wxSrc").textContent=wxSrc();
+  renderDays();renderTix();renderList();$("whoL1").innerHTML=$("whoL2").innerHTML=whoLegend();drawMap();$("wxSrc").textContent=wxSrc();
   $("legend").innerHTML=`<span><svg width="14" height="14" viewBox="0 0 14 14" style="vertical-align:middle;margin-right:6px"><rect x="1" y="1" width="12" height="12" rx="2" fill="var(--yel)" stroke="var(--ink)" stroke-width="1.5"/></svg>Hotel</span>`+P.day.map(d=>`<span><i style="background:var(${d.c})"></i>${d.sh} · ${pl(d.rows.filter(r=>r.it).length,"paragem","paragens")}</span>`).join("");
 }
 function stopHTML(r){
   if(r.brk)return `<div class="stop brk"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b">${legHTML(r.leg)}<div class="n">${r.brk}</div>${r.free?`<div class="d">Dá para mais um lugar aqui. Adicionem-no lá em cima.</div>`:""}</div></div>`;
   const it=r.it,c=it.c,id=esc(it.p.id);
-  return `<div class="stop"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b">${legHTML(r.leg)}<div class="n">${it.p.must?'<span class="star">★</span> ':""}<a href="${esc(gmURL(it))}" target="_blank" rel="noopener" title="Abrir no Google Maps">${esc(it.name)}</a></div><div class="d">${esc(AREAS[it.ar]?.n||"")}</div>${c?.hs?`<div class="d">${esc(c.hs)} <span style="opacity:.75">(${c.src})</span></div>`:""}${c?.info?`<details><summary>Mais info</summary>${esc(c.info)}</details>`:""}${!c?.hs&&it.k!=="out"?`<div class="d">Horário não confirmado: vejam antes de ir</div>`:""}${r.fixed?`<div class="fixb">🔒 Já reservado: ${DAYS[+it.p.pin]?.sh.toLowerCase()||""} às ${fmt(it.at)}. O resto do dia arruma-se à volta.</div>`:c?.book?`<div class="w">Reservar antes: ${esc(c.book)}</div>`:""}${r.w.map(x=>`<div class="w">${x}</div>`).join("")}<div class="sctl"><button class="${it.p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!it.p.must}" aria-label="Imperdível" title="${it.p.must?"Imperdível (tocar para tirar)":"Marcar como imperdível"}">${it.p.must?"★":"☆"}</button><select data-act="move" data-id="${id}" aria-label="Mudar de dia ou saltar"><option value="">Mudar…</option>${DAYS.map((x,i)=>`<option value="${i}">Para ${x.sh.toLowerCase()}</option>`).join("")}<option value="any">Qualquer dia</option><option value="skip">Saltar (fica na lista)</option>${it.at!=null?`<option value="unfix">Tirar a hora marcada</option>`:`<option value="fix">Já temos hora marcada…</option>`}<option value="del">Retirar da lista</option></select><select data-act="dur" data-id="${id}" aria-label="Tempo neste lugar"><option value="">⏱ ${dur(it.dur)}</option>${[15,30,45,60,90,120,180].filter(m=>m!==it.dur).map(m=>`<option value="${m}">Ficar ${dur(m)}</option>`).join("")}${it.ud?`<option value="0">Tempo sugerido</option>`:""}</select></div></div></div>`;
+  return `<div class="stop"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b"${whoVar(it.p.by)}>${legHTML(r.leg)}<div class="n">${it.p.must?'<span class="star">★</span> ':""}<a href="${esc(gmURL(it))}" target="_blank" rel="noopener" title="Abrir no Google Maps">${esc(it.name)}</a> ${whoBadge(it.p.by)}</div><div class="d">${esc(AREAS[it.ar]?.n||"")}</div>${c?.hs?`<div class="d">${esc(c.hs)} <span style="opacity:.75">(${c.src})</span></div>`:""}${c?.info?`<details><summary>Mais info</summary>${esc(c.info)}</details>`:""}${!c?.hs&&it.k!=="out"?`<div class="d">Horário não confirmado: vejam antes de ir</div>`:""}${r.fixed?`<div class="fixb">🔒 Já reservado: ${DAYS[+it.p.pin]?.sh.toLowerCase()||""} às ${fmt(it.at)}. O resto do dia arruma-se à volta.</div>`:c?.book?`<div class="w">Reservar antes: ${esc(c.book)}</div>`:""}${r.w.map(x=>`<div class="w">${x}</div>`).join("")}<div class="sctl"><button class="${it.p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!it.p.must}" aria-label="Imperdível" title="${it.p.must?"Imperdível (tocar para tirar)":"Marcar como imperdível"}">${it.p.must?"★":"☆"}</button><select data-act="move" data-id="${id}" aria-label="Mudar de dia ou saltar"><option value="">Mudar…</option>${DAYS.map((x,i)=>`<option value="${i}">Para ${x.sh.toLowerCase()}</option>`).join("")}<option value="any">Qualquer dia</option><option value="skip">Saltar (fica na lista)</option>${it.at!=null?`<option value="unfix">Tirar a hora marcada</option>`:`<option value="fix">Já temos hora marcada…</option>`}<option value="del">Retirar da lista</option></select><select data-act="dur" data-id="${id}" aria-label="Tempo neste lugar"><option value="">⏱ ${dur(it.dur)}</option>${[15,30,45,60,90,120,180].filter(m=>m!==it.dur).map(m=>`<option value="${m}">Ficar ${dur(m)}</option>`).join("")}${it.ud?`<option value="0">Tempo sugerido</option>`:""}</select></div></div></div>`;
 }
 function renderDays(){
   if(!places.length){$("days").innerHTML=`<div class="empty" style="grid-column:1/-1"><b style="color:var(--ink)">O plano aparece aqui assim que adicionarem lugares.</b><br>Escreve um lugar lá em cima, cola a lista do Google Maps, ou toca nas ideias.</div>`;$("over").innerHTML="";return}
@@ -866,7 +882,7 @@ function renderDays(){
 function renderList(){
   const dayOf={};P.day.forEach((d,i)=>d.rows.forEach(r=>{if(r.it)dayOf[r.it.p.id]=i}));
   const sorted=[...places].sort((a,b)=>(b.must?1:0)-(a.must?1:0)||a.t-b.t);
-  $("list").innerHTML=sorted.length?sorted.map(p=>{const I=info(p),di=dayOf[p.id],id=esc(p.id);return `<div class="pl">${I.c?.p?`<img src="${photoURL(I.c.p)}" alt="" loading="lazy">`:`<div class="ph">${esc(I.name.slice(0,1).toUpperCase())}</div>`}<div class="x"><div class="n">${di!=null?`<span class="dot" style="background:var(${DAYS[di].c})"></span>`:""}${esc(I.name)}</div><div class="d">${I.ar?esc(AREAS[I.ar].n):"Zona por escolher"}${p.by?" · por "+esc(p.by):""}${p.local?' · <b class="loc">só neste telemóvel</b>':p.ov?' · <b class="loc">mudado só neste telemóvel</b>':""}</div><div class="ctl">
+  $("list").innerHTML=sorted.length?sorted.map(p=>{const I=info(p),di=dayOf[p.id],id=esc(p.id);return `<div class="pl"${whoVar(p.by)}>${I.c?.p?`<img src="${photoURL(I.c.p)}" alt="" loading="lazy">`:`<div class="ph">${esc(I.name.slice(0,1).toUpperCase())}</div>`}<div class="x"><div class="n">${di!=null?`<span class="dot" style="background:var(${DAYS[di].c})"></span>`:""}${esc(I.name)}</div><div class="d">${I.ar?esc(AREAS[I.ar].n):"Zona por escolher"}${p.by?" · escolhido por "+whoBadge(p.by):""}${p.local?' · <b class="loc">só neste telemóvel</b>':p.ov?' · <b class="loc">mudado só neste telemóvel</b>':""}</div><div class="ctl">
     ${p.skip?`<button class="small" data-act="unskip" data-id="${id}">Saltado · repor</button>`:""}
     <button class="small ${p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!p.must}">${p.must?"★ Imperdível":"Marcar imperdível"}</button>
     <select data-act="pin" data-id="${id}" aria-label="Dia"><option value="">Qualquer dia</option>${DAYS.map((d,i)=>`<option value="${i}" ${String(p.pin)===String(i)?"selected":""}>${d.sh}</option>`).join("")}</select>

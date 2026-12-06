@@ -119,6 +119,7 @@ button.danger.arm{background:var(--warn);color:#fff}
 .over{margin-top:22px;border-left:6px solid var(--warn);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0}
 .list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .pl{display:flex;gap:12px;border:1px solid var(--line);border-left:6px solid var(--pc,var(--line));border-radius:10px;padding:10px;background:var(--bg)}
+input.need{outline:3px solid var(--warn);outline-offset:1px}
 .who{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;line-height:1;padding:3px 8px 3px 6px;border-radius:999px;background:color-mix(in srgb,var(--pc) 18%,transparent);color:var(--ink);white-space:nowrap;vertical-align:2px}.who::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--pc)}
 .whoLeg{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:0 0 14px;font-size:14px;color:var(--mut)}
 .pl img,.pl .ph{width:64px;height:64px;border-radius:8px;object-fit:cover;flex:none;background:var(--card)}
@@ -236,6 +237,7 @@ select.need{border-color:var(--warn);border-width:2px}
 <section class="pad" id="catalog"><div class="wrap">
   <h2>Escolher por categoria</h2>
   <p class="sub">Foto, o que há para ver, tempo sugerido e preço. Toca em "Escolher" e entra no plano.</p>
+  <div class="grp" style="margin:-4px 0 14px"><label style="font-weight:600">Quem está a escolher?<input id="who2" placeholder="o teu nome" autocomplete="off" style="max-width:200px"></label><span class="hint" style="margin:0">Fica com o teu nome e a tua cor.</span></div>
   <div class="chips cattabs" id="themes"></div>
   <div class="cgrid" id="ideas"></div>
 </div></section>
@@ -516,6 +518,7 @@ function updBanner(){
 function dupOf(o){return places.find(p=>(o.cat&&p.cat===o.cat)||norm(p.name)===norm(o.name))}
 async function addPlace(o,quiet){
   const d=dupOf(o);if(d){if(!quiet)toast(`${info(d).name} já está na lista`);return false}
+  if(!quiet&&!($("who").value||"").trim()){toast("Escreve primeiro o teu nome em «O teu nome»");$("who").focus();$("who").classList.add("need");return false}
   const doc={name:o.name.slice(0,120),cat:o.cat||"",area:o.area||"",by:($("who").value||"").trim().slice(0,40),must:!!o.must,pin:"",t:Date.now(),...(o.rnd?{rnd:o.rnd}:{})};
   if(col&&canWrite){try{await col.add(doc);if(!quiet)toast(`${doc.name} adicionado`,"Ver no plano",()=>$("plan").scrollIntoView({behavior:"smooth"}));return true}catch(e){goReadOnly()}}
   mine.push({...doc,id:"l"+doc.t+Math.random().toString(36).slice(2,6),local:true});saveMine();updBanner();merge();
@@ -567,6 +570,7 @@ $("pname").addEventListener("blur",()=>setTimeout(()=>$("sugg").hidden=true,150)
 $("who").addEventListener("change",()=>{try{localStorage.setItem("bp-who",$("who").value)}catch(e){}});
 $("fType").addEventListener("submit",async e=>{
   e.preventDefault();const v=$("pname").value.trim();if(!v){$("pname").focus();return}
+  if(!($("who").value||"").trim()){toast("Escreve primeiro o teu nome em «O teu nome»");$("who").focus();$("who").classList.add("need");return}
   const c=picked&&picked!=="new"?picked:(picked==="new"?null:match(v));
   const ar=$("parea").value;
   if(!c&&!ar&&$("areaWrap").hidden){$("areaWrap").hidden=false;$("sugg").hidden=true;$("parea").focus();toast("Escolhe a zona (ou \"Não sei\") e carrega outra vez");return}
@@ -583,7 +587,7 @@ function cardHTML(c,pl0){
   return `<div class="ccard ${c.shut?"shut":""}">${c.p?`<div class="cimg">${img}</div>`:""}<div class="cb"><div class="cn">${esc(c.n)}</div><div class="d">${esc(AREAS[c.ar]?.n||"")}</div>${c.d?`<p>${esc(c.d)}</p>`:""}
   <div class="cm"><span>⏱ cerca de ${dur(c.dur)}</span><span>${c.price?"€ "+esc(c.price):"€ preço não confirmado"}</span></div>
   ${c.shut?`<div class="w">${esc(c.shut)}</div>`:c.hs?`<div class="d">${esc(c.hs)}</div>`:""}${c.book&&!c.shut?`<div class="w">Reservar antes: ${esc(c.book)}</div>`:""}
-  <div class="cbtn">${c.shut?"":on?`<button type="button" class="ghost" data-id="${c.id}" data-rm="${esc(pl0.id)}">✓ Está na lista · tirar</button>`:`<button type="button" data-id="${c.id}">+ Escolher</button>`}</div></div></div>`}
+  <div class="cbtn">${c.shut?"":on?`${pl0.by?`<div class="d" style="margin-bottom:6px">Escolhido por ${whoBadge(pl0.by)}</div>`:""}<button type="button" class="ghost" data-id="${c.id}" data-rm="${esc(pl0.id)}">✓ Está na lista · tirar</button>`:`<button type="button" data-id="${c.id}">+ Escolher</button>`}</div></div></div>`}
 function renderIdeas(){
   $("themes").innerHTML=THEMES.map(([k,n])=>`<button type="button" class="chip tab ${theme===k?"on":""}" data-t="${k}" aria-pressed="${theme===k}">${n} <span style="opacity:.6">${CAT.filter(c=>themeOf(c,k)).length}</span></button>`).join("");
   const by={};places.forEach(p=>{if(p.cat)by[p.cat]=p});
@@ -592,7 +596,8 @@ function renderIdeas(){
   $("ideas").innerHTML=show.map(c=>cardHTML(c,by[c.id])).join("")+(all.length>show.length?`<button type="button" class="chip more" id="moreIdeas" style="grid-column:1/-1;justify-self:center">Ver mais ${all.length-show.length}…</button>`:"");
 }
 $("themes").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){theme=b.dataset.t;ideasOpen=false;renderIdeas()}});
-$("ideas").addEventListener("click",e=>{if(e.target.id==="moreIdeas"){ideasOpen=true;renderIdeas();return}const b=e.target.closest("[data-id]");if(!b)return;if(b.dataset.rm){removeP(b.dataset.rm);return}const c=byId[b.dataset.id];addPlace({name:c.n,cat:c.id})});
+$("ideas").addEventListener("click",e=>{if(e.target.id==="moreIdeas"){ideasOpen=true;renderIdeas();return}const b=e.target.closest("[data-id]");if(!b)return;if(b.dataset.rm){removeP(b.dataset.rm);return}const c=byId[b.dataset.id];if(!($("who").value||"").trim()){toast("Escreve primeiro o teu nome em «Quem está a escolher?»");const w=$("who2");w.focus();w.scrollIntoView({block:"center",behavior:"smooth"});w.classList.add("need");return}addPlace({name:c.n,cat:c.id})});
+{const w1=$("who"),w2=$("who2");w2.value=w1.value;w2.addEventListener("input",()=>{w1.value=w2.value;try{localStorage.setItem("bp-who",w2.value)}catch(e){}w2.classList.remove("need");w1.dispatchEvent(new Event("input"))});w1.addEventListener("input",()=>{if(w2.value!==w1.value)w2.value=w1.value;w1.classList.remove("need")})}
 
 // ---------- colar ----------
 $("tabType").onclick=()=>{$("fType").hidden=false;$("fPaste").hidden=true;$("tabType").classList.remove("ghost");$("tabPaste").classList.add("ghost")};

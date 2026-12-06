@@ -112,6 +112,8 @@ button.on[data-act=must]{background:var(--yel);color:var(--yink);border-color:va
 .sheet{position:fixed;inset:auto 0 0 0;z-index:50;background:var(--bg);border-top:3px solid var(--ink);padding:16px 16px 22px;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
 .sheet .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .sheet select,.sheet input{flex:1 1 140px;min-height:42px}
+button.danger{border-color:var(--warn);color:var(--warn)}
+button.danger.arm{background:var(--warn);color:#fff}
 .over{margin-top:22px;border-left:6px solid var(--warn);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0}
 .list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
 .pl{display:flex;gap:12px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--bg)}
@@ -219,7 +221,7 @@ select.need{border-color:var(--warn);border-width:2px}
     <div><div class="pl-h">Ritmo</div><div class="seg" id="pace"></div></div>
     <div><div class="pl-h">O que preferimos <span class="hint" style="margin:0">toca para mudar</span></div><div class="chips" id="cats" style="margin:0"></div></div>
     <p class="hint" id="prefNote" style="flex-basis:100%;margin:0"></p>
-    <div class="pbtn"><button type="button" id="shuffle">Baralhar os dias</button><button type="button" class="ghost" id="resetP">Repor</button></div>
+    <div class="pbtn"><button type="button" id="shuffle">Baralhar os dias</button><button type="button" class="ghost" id="resetP">Repor</button><button type="button" class="ghost danger" data-clear>Limpar tudo</button></div>
   </div>
   <div class="days" id="days"></div>
   <div id="over"></div>
@@ -231,6 +233,7 @@ select.need{border-color:var(--warn);border-width:2px}
   <div class="row" style="flex-wrap:wrap;margin:-6px 0 16px;max-width:620px">
     <button type="button" class="ghost" id="cpList">Copiar a lista para enviar</button>
     <button type="button" class="ghost" id="cpPlan">Copiar o plano em texto</button>
+    <button type="button" class="ghost danger" data-clear>Limpar a lista e recomeçar</button>
   </div>
   <div id="cpOut" hidden><p class="hint" id="cpMsg"></p><textarea id="cpText" readonly></textarea></div>
   <div class="list" id="list"></div>
@@ -770,6 +773,23 @@ $("fixOk").onclick=()=>{const el=$("fixSheet"),id=el.dataset.id,m=/^(\d{1,2})[:h
   const at=+m[1]+(+(m[2]||0))/60,d=$("fixDay").value;if(at<6||at>23.5){toast("Hora fora do dia");return}
   const old=places.find(x=>x.id===id),back={pin:old?.pin??"",at:old?.at??"",skip:!!old?.skip};el.hidden=true;
   patch(id,{pin:d,at:String(at),skip:false});setTimeout(()=>toast(`${info(old).name}: ${DAYS[+d].sh.toLowerCase()} às ${fmt(at)}`,"Desfazer",()=>patch(id,back)),50)};
+const keepFx=p=>p.at!=null&&p.at!==""&&p.pin!==""&&p.pin!=null;
+let clearArm=0;
+document.querySelectorAll("[data-clear]").forEach(b=>b.addEventListener("click",async()=>{
+  const gone=places.filter(p=>!keepFx(p));
+  if(!gone.length){toast("A lista já está vazia"+(places.length?" (fica só a visita com hora marcada)":""));return}
+  if(Date.now()-clearArm>5000){clearArm=Date.now();document.querySelectorAll("[data-clear]").forEach(x=>{x.dataset.t=x.dataset.t||x.textContent;x.textContent=`Tocar outra vez para tirar ${pl(gone.length,"lugar","lugares")}`;x.classList.add("arm")});
+    setTimeout(()=>document.querySelectorAll("[data-clear]").forEach(x=>{x.textContent=x.dataset.t;x.classList.remove("arm")}),5000);return}
+  clearArm=0;document.querySelectorAll("[data-clear]").forEach(x=>{x.textContent=x.dataset.t;x.classList.remove("arm")});
+  const oldMine=mine.slice(),oldOV=structuredClone(OV),fx=places.filter(keepFx);
+  mine=mine.filter(keepFx);saveMine();
+  const sh=shared.filter(p=>!keepFx(OV[p.id]?{...p,...OV[p.id]}:p));
+  let dbDone=false,backup=[];
+  if(col&&canWrite){try{backup=sh.map(({id,ov,local,...d})=>d);await Promise.all(sh.map(p=>col.doc(p.id).delete()));dbDone=true}catch(e){goReadOnly()}}
+  if(!dbDone)sh.forEach(p=>{OV[p.id]={...(OV[p.id]||{}),hidden:true}});saveOV();updBanner();merge();
+  const msg=`Lista limpa (${pl(gone.length,"lugar tirado","lugares tirados")})`+(fx.length?`. Fica a visita com hora marcada: ${fx.map(p=>info(p).name).join(", ")}`:"")+(dbDone?"":". Só neste telemóvel");
+  toast(msg,"Desfazer",async()=>{mine=oldMine;saveMine();OV=oldOV;saveOV();if(dbDone)await Promise.all(backup.map(d=>col.add(d))).catch(()=>toast("Não deu para desfazer tudo"));updBanner();merge()});
+}));
 const mapEl=$("map");
 function drawMap(){
   const W=mapEl.clientWidth,H=mapEl.clientHeight;if(!W)return;

@@ -225,6 +225,7 @@ select.need{border-color:var(--warn);border-width:2px}
       <div id="pv"></div>
     </form>
     <p class="hint" style="margin-top:14px">Sem ideias? Vejam o <a href="#catalog">catálogo com fotos, tempos e preços</a>.</p>
+    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:4px"><button type="button" class="ghost" id="rndOpen2" style="flex:1 1 150px">🎲 Plano ao calhas</button><button type="button" class="ghost danger" data-clear style="flex:1 1 150px">Limpar a lista e recomeçar</button></div>
   </div>
 </div></div>
 
@@ -501,7 +502,7 @@ function saveMine(){try{localStorage.setItem("bp-places",JSON.stringify(mine.map
 function merge(){places=[...shared.map(p=>OV[p.id]?{...p,...OV[p.id],ov:1}:p).filter(p=>!p.hidden),...mine];render()}
 function goReadOnly(){canWrite=false;updBanner()}
 function updBanner(){
-  $("banner").textContent=col?(canWrite?"Lista partilhada: o que adicionares fica guardado para toda a família.":"Estás a ver a lista partilhada. O que adicionares fica guardado só neste telemóvel: envia-o ao Pedro para entrar na lista de todos."):"Versão sem conta. Já traz a lista do Pedro de 6 dez. O que mudares ou adicionares fica só neste telemóvel: depois envia-o ao Pedro.";
+  $("banner").textContent=col?(canWrite?"Lista partilhada: o que adicionares fica guardado para toda a família.":"Estás a ver a lista partilhada. O que adicionares fica guardado só neste telemóvel: envia-o ao Pedro para entrar na lista de todos."):"Sem ligação à lista partilhada: o que mudares fica só neste telemóvel. Envia-o ao Pedro.";
   const n=mine.length;$("sendBar").hidden=!n||canWrite;
   $("sendTxt").textContent=pl(n,"lugar está","lugares estão")+" só neste telemóvel.";
 }
@@ -847,7 +848,7 @@ async function clearAll(){
   if(!dbDone)sh.forEach(p=>{OV[p.id]={...(OV[p.id]||{}),hidden:true}});saveOV();updBanner();merge();
   return{fx,dbDone,undo:async()=>{mine=oldMine;saveMine();OV=oldOV;saveOV();if(dbDone)await Promise.all(backup.map(d=>col.add(d))).catch(()=>toast("Não deu para desfazer tudo"));updBanner();merge()}};
 }
-$("rndOpen").onclick=()=>{$("rndSheet").hidden=false};
+$("rndOpen").onclick=$("rndOpen2").onclick=()=>{$("rndSheet").hidden=false};
 $("rndCancel").onclick=()=>{$("rndSheet").hidden=true};
 $("rndSheet").addEventListener("click",async e=>{const b=e.target.closest("[data-rnd]");if(!b)return;$("rndSheet").hidden=true;
   const pace=b.dataset.rnd,N={relaxed:8,normal:11,packed:15}[pace],oldPref=PREF;
@@ -908,7 +909,21 @@ const ro=new ResizeObserver(()=>P&&drawMap());ro.observe(mapEl);
 loadMine();merge();updBanner();liveWX();
 (async()=>{
   const timer=setTimeout(()=>{if(!col)updBanner()},10000);
-  db=null;
+  db=(()=>{const FB="https://berlim-em-familia-default-rtdb.europe-west1.firebasedatabase.app/berlim/places";
+    const req=async(u,m,b)=>{const r=await fetch(u,{method:m,body:b==null?undefined:JSON.stringify(b)});if(!r.ok)throw{code:r.status};return r};
+    const col={onSnapshot(cb,err){let data={},got=false;const es=new EventSource(FB+".json");
+        const emit=()=>cb({docs:Object.entries(data).filter(([,v])=>v&&typeof v==="object").map(([id,v])=>({id,data:()=>v}))});
+        const apply=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m)return;const parts=m.path.split("/").filter(Boolean),v=m.data;
+          if(!parts.length){if(e.type==="put")data=v||{};else Object.assign(data,v||{})}
+          else if(parts.length===1){const id=parts[0];if(v===null)delete data[id];else data[id]=e.type==="put"?v:{...(data[id]||{}),...v}}
+          else{const[id,k]=parts;data[id]=data[id]||{};if(v===null)delete data[id][k];else data[id][k]=v}
+          got=true;emit()};
+        es.addEventListener("put",apply);es.addEventListener("patch",apply);
+        es.addEventListener("cancel",()=>{es.close();err&&err()});
+        return()=>es.close()},
+      add:d=>req(FB+".json","POST",d),
+      doc:id=>({update:f=>req(FB+"/"+encodeURIComponent(id)+".json","PATCH",f),delete:()=>req(FB+"/"+encodeURIComponent(id)+".json","DELETE")})};
+    return{collection:()=>col,doc:()=>({onSnapshot:(cb,err)=>{setTimeout(()=>err&&err(),0);return()=>{}},set:async()=>{throw{}}})}})();
   if(!db){clearTimeout(timer);updBanner();return}
   col=db.collection("places");
   try{const u=await window.claude.use("user");const w=await u?.can?.("data.write");canWrite=w!==false}catch(e){canWrite=true}

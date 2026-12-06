@@ -850,7 +850,9 @@ function whoColors(){const first={};places.forEach(p=>{const k=whoKey(p.by);if(!
 let WHO={};
 const whoBadge=b=>{const w=WHO[whoKey(b)];return w?`<span class="who" style="--pc:${w.c}">${esc(w.n)}</span>`:""};
 const whoVar=b=>{const w=WHO[whoKey(b)];return w?` style="--pc:${w.c}"`:""};
-function whoLegend(){const v=Object.values(WHO);if(!v.length)return"";const none=places.some(p=>!whoKey(p.by));
+function whoSel(p){const cur=String(p.by||"").trim(),me=($("who")?.value||"").trim();const names=[...new Set([...Object.values(WHO).map(w=>w.n),me].filter(Boolean))];if(cur&&!names.some(n=>whoKey(n)===whoKey(cur)))names.push(cur);
+  if(!names.length)return"";return `<select data-act="by" data-id="${esc(p.id)}" aria-label="Quem escolheu"><option value=""${cur?"":" selected"}>Quem escolheu?</option>${names.map(n=>`<option value="${esc(n)}"${whoKey(n)===whoKey(cur)?" selected":""}>${esc(n)}</option>`).join("")}</select>`}
+function whoLegend(){const v=Object.values(WHO);if(!places.length)return"";if(!v.length)return `<div class="whoLeg"><span>Quem escolheu: ainda ninguém pôs o nome. Escreve o teu nome em <b>«O teu nome»</b> lá em cima e, na lista em baixo, escolhe-o em cada lugar que é teu. Cada pessoa fica com uma cor.</span></div>`;const none=places.some(p=>!whoKey(p.by));
   return `<div class="whoLeg"><span>Quem escolheu:</span>${v.map(w=>`<span class="who" style="--pc:${w.c}">${esc(w.n)}</span>`).join("")}${none?`<span class="who" style="--pc:var(--line)">sem nome</span>`:""}</div>`}
 
 // ---------- mostrar ----------
@@ -882,7 +884,7 @@ function renderDays(){
 function renderList(){
   const dayOf={};P.day.forEach((d,i)=>d.rows.forEach(r=>{if(r.it)dayOf[r.it.p.id]=i}));
   const sorted=[...places].sort((a,b)=>(b.must?1:0)-(a.must?1:0)||a.t-b.t);
-  $("list").innerHTML=sorted.length?sorted.map(p=>{const I=info(p),di=dayOf[p.id],id=esc(p.id);return `<div class="pl"${whoVar(p.by)}>${I.c?.p?`<img src="${photoURL(I.c.p)}" alt="" loading="lazy">`:`<div class="ph">${esc(I.name.slice(0,1).toUpperCase())}</div>`}<div class="x"><div class="n">${di!=null?`<span class="dot" style="background:var(${DAYS[di].c})"></span>`:""}${esc(I.name)}</div><div class="d">${I.ar?esc(AREAS[I.ar].n):"Zona por escolher"}${p.by?" · escolhido por "+whoBadge(p.by):""}${p.local?' · <b class="loc">só neste telemóvel</b>':p.ov?' · <b class="loc">mudado só neste telemóvel</b>':""}</div><div class="ctl">
+  $("list").innerHTML=sorted.length?sorted.map(p=>{const I=info(p),di=dayOf[p.id],id=esc(p.id);return `<div class="pl"${whoVar(p.by)}>${I.c?.p?`<img src="${photoURL(I.c.p)}" alt="" loading="lazy">`:`<div class="ph">${esc(I.name.slice(0,1).toUpperCase())}</div>`}<div class="x"><div class="n">${di!=null?`<span class="dot" style="background:var(${DAYS[di].c})"></span>`:""}${esc(I.name)}</div><div class="d">${I.ar?esc(AREAS[I.ar].n):"Zona por escolher"}${p.by?" · escolhido por "+whoBadge(p.by):' · <span class="who" style="--pc:var(--line)">sem nome</span>'}${p.local?' · <b class="loc">só neste telemóvel</b>':p.ov?' · <b class="loc">mudado só neste telemóvel</b>':""}</div><div class="ctl">${whoSel(p)}
     ${p.skip?`<button class="small" data-act="unskip" data-id="${id}">Saltado · repor</button>`:""}
     <button class="small ${p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!p.must}">${p.must?"★ Imperdível":"Marcar imperdível"}</button>
     <select data-act="pin" data-id="${id}" aria-label="Dia"><option value="">Qualquer dia</option>${DAYS.map((d,i)=>`<option value="${i}" ${String(p.pin)===String(i)?"selected":""}>${d.sh}</option>`).join("")}</select>
@@ -992,6 +994,7 @@ $("cpPlan").onclick=()=>{if(!places.length){toast("O plano está vazio");return}
   copyOut("O nosso plano, Berlim 11–14 dez\n\n"+P.day.map(d=>d.n+"\n"+(d.rows.map(r=>fmt(r.t)+"  "+(r.brk||info(r.it.p).name)).join("\n")||"Livre por agora")).join("\n\n")+(()=>{try{const g=PREF.grp||DGRP;const R=ridesOf().filter(r=>r.z!=="X");if(!R.length)return"";const T=tixPlan(R,+g.a||2,+g.k||0);return"\n\nBilhetes ("+(+g.a||DGRP.a)+" adultos"+(+g.k?" + "+g.k+" crianças":"")+"): "+eur(T.total)+"\n"+T.segs.map(x=>x.t==="d"?"- "+hName(x.from)+": validar 24 horas "+x.z+(x.g?" Pequeno Grupo":""):"- "+hName(x.r.h)+": 1 viagem "+x.r.z).join("\n")}catch(e){return""}})()+"\n\nSegunda 14 dez: voo do Pedro às 06:00 de BER","Envia a quem só quer ler o plano.")};
 const ro=new ResizeObserver(()=>P&&drawMap());ro.observe(mapEl);
 loadMine();merge();updBanner();liveWX();
+{let wt;$("who").addEventListener("input",()=>{clearTimeout(wt);wt=setTimeout(()=>{renderList();$("whoL1").innerHTML=$("whoL2").innerHTML=whoLegend()},400)})}
 (async()=>{
   const timer=setTimeout(()=>{if(!col)updBanner()},10000);
   db=(()=>{const FB="https://berlim-em-familia-default-rtdb.europe-west1.firebasedatabase.app/berlim/places";

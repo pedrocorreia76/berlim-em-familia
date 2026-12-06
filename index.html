@@ -238,6 +238,8 @@ select.need{border-color:var(--warn);border-width:2px}
   <h2>Escolher por categoria</h2>
   <p class="sub">Foto, o que há para ver, tempo sugerido e preço. Toca em "Escolher" e entra no plano.</p>
   <div class="grp" style="margin:-4px 0 14px"><label style="font-weight:600">Quem está a escolher?<input id="who2" placeholder="o teu nome" autocomplete="off" style="max-width:200px"></label><span class="hint" style="margin:0">Fica com o teu nome e a tua cor.</span></div>
+  <div style="position:relative;margin:0 0 10px;max-width:520px"><input id="csearch" type="search" placeholder="🔍 Procurar: museu, Muro, Natal, Potsdam…" autocomplete="off" aria-label="Procurar atração"></div>
+  <p class="hint" id="cres" hidden style="margin:0 0 10px"></p>
   <div class="chips cattabs" id="themes"></div>
   <div class="cgrid" id="ideas"></div>
 </div></section>
@@ -591,11 +593,16 @@ function cardHTML(c,pl0){
 function renderIdeas(){
   $("themes").innerHTML=THEMES.map(([k,n])=>`<button type="button" class="chip tab ${theme===k?"on":""}" data-t="${k}" aria-pressed="${theme===k}">${n} <span style="opacity:.6">${CAT.filter(c=>themeOf(c,k)).length}</span></button>`).join("");
   const by={};places.forEach(p=>{if(p.cat)by[p.cat]=p});
-  const all=CAT.filter(c=>themeOf(c,theme)).sort((a,b)=>(a.shut?1:0)-(b.shut?1:0));
-  const show=ideasOpen?all:all.slice(0,6);
+  const q=norm($("csearch")?.value||"");let all;
+  if(q.length>=2){const w=q.split(" ");all=CAT.filter(c=>{c.hay2??=norm(c.hay+" "+(c.d||"")+" "+(AREAS[c.ar]?.n||""));return w.every(x=>c.hay2.includes(x))}).sort((a,b)=>(b.nn.startsWith(q)?1:0)-(a.nn.startsWith(q)?1:0)||(w.every(x=>b.hay.includes(x))?1:0)-(w.every(x=>a.hay.includes(x))?1:0)||(a.shut?1:0)-(b.shut?1:0));
+    $("cres").hidden=false;$("cres").innerHTML=all.length?`${pl(all.length,"resultado","resultados")} para «${esc($("csearch").value.trim())}» em todas as categorias · <a href="#" id="cclr">limpar</a>`:`Nada encontrado para «${esc($("csearch").value.trim())}». Podes escrevê-lo em «Adicionar lugares» lá em cima e entra na mesma. · <a href="#" id="cclr">limpar</a>`;$("themes").style.opacity=.45}
+  else{all=CAT.filter(c=>themeOf(c,theme)).sort((a,b)=>(a.shut?1:0)-(b.shut?1:0));$("cres").hidden=true;$("themes").style.opacity=""}
+  const show=ideasOpen||q.length>=2?all:all.slice(0,6);
   $("ideas").innerHTML=show.map(c=>cardHTML(c,by[c.id])).join("")+(all.length>show.length?`<button type="button" class="chip more" id="moreIdeas" style="grid-column:1/-1;justify-self:center">Ver mais ${all.length-show.length}…</button>`:"");
 }
-$("themes").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){theme=b.dataset.t;ideasOpen=false;renderIdeas()}});
+$("themes").addEventListener("click",e=>{const b=e.target.closest("[data-t]");if(b){theme=b.dataset.t;ideasOpen=false;$("csearch").value="";renderIdeas()}});
+{let st;$("csearch").addEventListener("input",()=>{clearTimeout(st);st=setTimeout(renderIdeas,150)})}
+$("cres").addEventListener("click",e=>{if(e.target.id==="cclr"){e.preventDefault();$("csearch").value="";renderIdeas();$("csearch").focus()}});
 $("ideas").addEventListener("click",e=>{if(e.target.id==="moreIdeas"){ideasOpen=true;renderIdeas();return}const b=e.target.closest("[data-id]");if(!b)return;if(b.dataset.rm){removeP(b.dataset.rm);return}const c=byId[b.dataset.id];if(!($("who").value||"").trim()){toast("Escreve primeiro o teu nome em «Quem está a escolher?»");const w=$("who2");w.focus();w.scrollIntoView({block:"center",behavior:"smooth"});w.classList.add("need");return}addPlace({name:c.n,cat:c.id})});
 {const w1=$("who"),w2=$("who2");w2.value=w1.value;w2.addEventListener("input",()=>{w1.value=w2.value;try{localStorage.setItem("bp-who",w2.value)}catch(e){}w2.classList.remove("need");w1.dispatchEvent(new Event("input"))});w1.addEventListener("input",()=>{if(w2.value!==w1.value)w2.value=w1.value;w1.classList.remove("need")})}
 
@@ -635,16 +642,16 @@ const unver=(it,dow)=>!!(it.c?.h&&!it.c.h[dow]);
 const CATS=[["war","Guerra e Guerra Fria"],["mkt","Mercados de Natal"],["mus","Museus"],["see","Vistas e passeios"],["food","Comer"],["shop","Compras"]];
 const catsOf=it=>{const k=({mkt:"mkt",mus:"mus",out:"see",sight:"see",view:"see",food:"food",shop:"shop"})[it.k]||"other";return it.c?.w?["war",k]:[k]};
 const DEFP={pace:"normal",cat:{},seed:0};
-let PREF=structuredClone(DEFP),prefDoc=null,prefUnsub=null;
+let PREF=structuredClone(DEFP),prefDoc=null,prefUnsub=null,prefOK=false;
 const loadLocalPref=()=>{try{const v=JSON.parse(localStorage.getItem("bp-pref")||"null");PREF={...DEFP,...(v||{})}}catch(e){PREF=structuredClone(DEFP)}};
 loadLocalPref();
 function setPref(ch){PREF={...PREF,...ch};
-  if(prefDoc&&canWrite){prefDoc.set(PREF).catch(()=>{prefUnsub?.();prefDoc=null;try{localStorage.setItem("bp-pref",JSON.stringify(PREF))}catch(e){}render()});return}
+  if(prefDoc&&canWrite){prefDoc.set(PREF).then(()=>{if(!prefOK){prefOK=true;render()}}).catch(()=>{prefUnsub?.();prefDoc=null;try{localStorage.setItem("bp-pref",JSON.stringify(PREF))}catch(e){}render()});return}
   try{localStorage.setItem("bp-pref",JSON.stringify(PREF))}catch(e){}render()}
 function renderPrefs(){
   $("pace").innerHTML=[["relaxed","Calmo"],["normal","Normal"],["packed","Intenso"]].map(([k,n])=>`<button type="button" data-p="${k}" class="${PREF.pace===k?"on":""}" aria-pressed="${PREF.pace===k}">${n}</button>`).join("");
   $("cats").innerHTML=CATS.map(([k,n])=>{const v=PREF.cat[k]||"ok";return `<button type="button" class="chip ${v}" data-c="${k}">${v==="love"?"♥ ":v==="skip"?"✕ ":""}${n}</button>`}).join("");
-  $("prefNote").textContent=prefDoc&&canWrite?"Estas escolhas mudam o plano para toda a família. ♥ = entra primeiro · ✕ = fica de fora.":"Estas escolhas só mudam o plano neste telemóvel. ♥ = entra primeiro · ✕ = fica de fora.";
+  $("prefNote").textContent=prefDoc&&canWrite&&prefOK?"Estas escolhas mudam o plano para toda a família. ♥ = entra primeiro · ✕ = fica de fora.":"Estas escolhas só mudam o plano neste telemóvel. ♥ = entra primeiro · ✕ = fica de fora.";
   $("shuffle").textContent=PREF.seed?"Baralhar outra vez":"Baralhar os dias";
 }
 $("pace").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(b)setPref({pace:b.dataset.p})});
@@ -818,7 +825,7 @@ function renderTix(){const el=$("tix");if(!el)return;
   const opt=(n,v,lo,hi)=>Array.from({length:hi-lo+1},(_,i)=>i+lo).map(x=>`<option value="${x}"${x===v?" selected":""}>${x}</option>`).join("");
   let h=`<h3>🚇 Transportes e bilhetes</h3><p class="hint" style="margin:0">Contamos as viagens de metro, S-Bahn, elétrico ou autocarro do plano (incluindo o regresso ao hotel à noite) e escolhemos os bilhetes mais baratos. Muda sozinho quando o plano muda.</p>
   <div class="grp"><label>Adultos (15+)<select id="gA">${opt(0,A,1,10)}</select></label><label>Crianças 6–14<select id="gK">${opt(0,K,0,6)}</select></label></div>
-  <p class="hint" style="margin:0">${prefDoc&&canWrite?"Este número muda a conta para toda a família.":"Este número só muda a conta neste telemóvel."}</p>`;
+  <p class="hint" style="margin:0">${prefDoc&&canWrite&&prefOK?"Este número muda a conta para toda a família.":"Este número só muda a conta neste telemóvel."}</p>`;
   if(!places.length||!P){el.innerHTML=h+`<p>Quando houver lugares no plano, aparece aqui que bilhetes comprar.</p>`;bindTix();return}
   const Rall=ridesOf(),R=Rall.filter(r=>r.z!=="X"),X=Rall.filter(r=>r.z==="X");
   const per=[0,1,2].map(di=>Rall.filter(r=>r.di===di).length);
@@ -1017,12 +1024,21 @@ loadMine();merge();updBanner();liveWX();
         return()=>es.close()},
       add:d=>req(FB+".json","POST",d),
       doc:id=>({update:f=>req(FB+"/"+encodeURIComponent(id)+".json","PATCH",f),delete:()=>req(FB+"/"+encodeURIComponent(id)+".json","DELETE")})};
-    return{collection:()=>col,doc:()=>({onSnapshot:(cb,err)=>{setTimeout(()=>err&&err(),0);return()=>{}},set:async()=>{throw{}}})}})();
+    const PF=FB.replace(/places$/,"prefs");
+    const pdoc={onSnapshot(cb,err){let v=null;const es=new EventSource(PF+".json");
+        const ap=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}if(!m)return;const ps=m.path.split("/").filter(Boolean);
+          if(!ps.length)v=e.type==="put"?m.data:{...(v||{}),...(m.data||{})};else{v=v||{};let o=v;for(let i=0;i<ps.length-1;i++){o[ps[i]]=o[ps[i]]||{};o=o[ps[i]]}if(m.data===null)delete o[ps.at(-1)];else o[ps.at(-1)]=m.data}
+          cb({exists:!!v,data:()=>v})};
+        es.addEventListener("put",ap);es.addEventListener("patch",ap);
+        es.addEventListener("cancel",()=>{es.close();err&&err()});es.onerror=()=>{if(es.readyState===2)err&&err()};
+        return()=>es.close()},
+      set:d=>req(PF+".json","PUT",d)};
+    return{collection:()=>col,doc:()=>pdoc}})();
   if(!db){clearTimeout(timer);updBanner();return}
   col=db.collection("places");
   try{const u=await window.claude.use("user");const w=await u?.can?.("data.write");canWrite=w!==false}catch(e){canWrite=true}
   prefDoc=db.doc("settings/prefs");
-  prefUnsub=prefDoc.onSnapshot(d=>{if(!canWrite)return;const v=d.exists?d.data():null;PREF={...DEFP,...(v||{})};render()},()=>{prefDoc=null});
+  prefUnsub=prefDoc.onSnapshot(d=>{if(!canWrite)return;const v=d.exists?d.data():null;if(v){PREF={...DEFP,...v};prefOK=true}else loadLocalPref();render()},()=>{prefDoc=null});
   col.onSnapshot(s=>{clearTimeout(timer);shared=s.docs.map(d=>({id:d.id,...d.data()}));updBanner();merge()},
     e=>{clearTimeout(timer);col=null;canWrite=false;updBanner();merge()});
 })();

@@ -1266,7 +1266,7 @@ $("niceBtn").onclick=async()=>{if(!places.length){toast("O plano está vazio");r
     b.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>O plano, um dia por imagem</b><button type="button" class="ghost small" id="niceClose">Fechar</button></div>
       <p class="hint" style="margin:6px 0 10px">${canShare?"Toca em <b>Partilhar</b> para enviar no WhatsApp ou guardar nas Fotos. ":""}Também podes <b>tocar sem largar</b> numa imagem e escolher «Guardar» ou «Partilhar».</p>
       ${canShare?`<button type="button" id="niceShare" style="width:100%;margin:0 0 12px">📤 Partilhar as ${imgs.length} imagens</button>`:""}
-      ${imgs.map(m=>`<img src="${m.url}" alt="Plano de ${esc(m.n)}" style="width:100%;height:auto;display:block;border-radius:12px;margin:0 0 12px;border:1px solid var(--line)">`).join("")}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;align-items:start;margin:0 0 12px">${imgs.map(m=>`<img src="${m.url}" alt="Plano de ${esc(m.n)}" style="width:100%;max-width:540px;height:auto;display:block;border-radius:12px;border:1px solid var(--line)">`).join("")}</div>
       <p class="hint" style="margin:4px 0 0">Preferem PDF? <button type="button" class="ghost small" id="pdfBtn">🖨️ Guardar em PDF / imprimir</button></p>`;
     $("niceClose").onclick=()=>{b.hidden=true;try{$("niceBtn").scrollIntoView({block:"center"})}catch(e){}};
     $("pdfBtn").onclick=pdfGo;

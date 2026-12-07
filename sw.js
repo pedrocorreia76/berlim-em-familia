@@ -1,5 +1,5 @@
 // Guarda a página para abrir sem rede (a lista partilhada vem do Firebase quando há sinal)
-const C='bef-v8';
+const C='bef-v9';
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html'])));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;

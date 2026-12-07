@@ -90,6 +90,7 @@ section>.wrap>h2{font-size:clamp(28px,4vw,40px)}
 .leg{font-size:13px;color:var(--mut);padding:0 0 10px;display:block}
 .star{color:#c99a00}
 .empty{border:2px dashed var(--line);border-radius:10px;padding:22px;color:var(--mut)}
+details.ctl{margin:0 0 16px}details.ctl>summary{cursor:pointer;font-weight:600;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);list-style:none}details.ctl>summary::-webkit-details-marker{display:none}details.ctl>summary::before{content:"▸ ";color:var(--mut)}details.ctl[open]>summary::before{content:"▾ "}details.ctl[open]>summary{border-radius:10px 10px 0 0;border-bottom:0}details.ctl>.prefs{border-radius:0 0 10px 10px;margin:0}
 .prefs{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:14px 16px;margin:0 0 24px}
 .pl-h{font-weight:600;font-size:14px;margin-bottom:6px}
 .seg{display:flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden}
@@ -179,6 +180,7 @@ a{color:inherit}
 .jump .wrap{display:flex;flex-wrap:wrap;gap:5px;overflow-x:auto;padding:0 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.jump .wrap::-webkit-scrollbar{display:none}
 .jump a{flex:0 0 auto;padding:5px 9px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--card)}
 .jump a[hidden]{display:none}
+@media (max-width:480px){.jump .ic{display:none}.jump .wrap{flex-wrap:nowrap;gap:4px}.jump a{padding:6px 10px;font-size:14px}}
 .hoje h2{margin:0 0 6px}.hoje .now{font-size:15px;color:var(--mut);margin:0 0 8px}
 .hoje .nx{font-size:20px;font-weight:700;margin:2px 0}
 .ir{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;margin:12px 0 6px;border-radius:12px;background:#1a73e8;color:#fff!important;font-size:20px;font-weight:800;text-decoration:none}
@@ -233,8 +235,31 @@ select.need{border-color:var(--warn);border-width:2px}
   <button type="button" id="sendMine">Copiar para enviar ao Pedro</button>
 </div></div>
 
-<div class="topbar" id="topbar"><nav class="jump" aria-label="Ir para"><div class="wrap"><a href="#hoje" id="jHoje" hidden>📍 Hoje</a><a href="#plan">🗓️ Plano</a><a href="#addP">➕ Adicionar</a><a href="#lista">📋 Lista</a><a href="#catalog">🖼️ Categorias</a><a href="#tix">🚇 Bilhetes</a><a href="#mudancas">🕘 Mudanças</a></div></nav><div class="peers" id="peers" hidden><div class="wrap" id="peersIn"></div></div></div>
+<div class="topbar" id="topbar"><nav class="jump" aria-label="Ir para"><div class="wrap"><a href="#hoje" id="jHoje" hidden><span class="ic">📍 </span>Hoje</a><a href="#plan"><span class="ic">🗓️ </span>Plano</a><a href="#addP"><span class="ic">➕ </span>Adicionar</a><a href="#lista"><span class="ic">📋 </span>Lista</a><a href="#tix"><span class="ic">🚇 </span>Bilhetes</a></div></nav><div class="peers" id="peers" hidden><div class="wrap" id="peersIn"></div></div></div>
 <section class="pad" id="hoje" hidden style="padding-bottom:0"><div class="wrap"><div class="box hoje" id="hojeIn" data-anc="hoje"></div></div></section>
+<section class="pad" id="plan"><div class="wrap">
+  <h2>Os nossos três dias</h2>
+  <p class="sub">Feito sozinho a partir da lista, sempre a sair do hotel. Em cada paragem: <b>☆</b> imperdível, <b>Mudar…</b> outro dia ou retirar, <b>⏱</b> tempo lá.</p>
+  <button type="button" class="rndbtn" id="fillPlan" style="margin:0 0 12px">✨ Completar o plano à volta dos imperdíveis</button>
+  <details class="ctl"><summary>⚙️ Ajustar o plano <span class="hint" style="margin:0">ritmo, gostos, baralhar, fixar</span></summary>
+  <div class="prefs">
+    <div><div class="pl-h">Ritmo</div><div class="seg" id="pace"></div></div>
+    <div><div class="pl-h">O que preferimos <span class="hint" style="margin:0">toca para mudar</span></div><div class="chips" id="cats" style="margin:0"></div></div>
+    <p class="hint" id="prefNote" style="flex-basis:100%;margin:0"></p>
+    <p class="hint" id="wxSrc" style="flex-basis:100%;margin:0"></p>
+    <button type="button" class="rndbtn" id="rndOpen">🎲 Sem ideias? Plano ao calhas</button>
+    <div class="pbtn"><button type="button" class="ghost" id="fixBtn">📌 Fixar o plano</button><button type="button" id="shuffle">Baralhar os dias</button><button type="button" class="ghost" id="resetP">Repor</button><button type="button" class="ghost danger" data-clear>Limpar tudo</button></div>
+  </div>
+  </details>
+  <div id="whoL1"></div>
+  <div id="fixBar"></div>
+  <div class="days" id="days"></div>
+  <div class="exp"><button type="button" class="ghost" id="pdfBtn">🖨️ Guardar em PDF / imprimir</button><button type="button" class="ghost" id="calBtn">📅 Pôr no calendário</button></div>
+  <div id="over"></div>
+  <div class="box sug" id="sug" data-anc="sug" hidden></div>
+  <div class="tix box" id="tix" data-anc="tix"></div>
+</div></section>
+
 <div class="pad"><div class="wrap first">
   <div>
     <div class="fig" id="map" role="img" aria-label="Mapa dos lugares da lista, por dia"></div>
@@ -242,7 +267,7 @@ select.need{border-color:var(--warn);border-width:2px}
   </div>
   <div class="panel" id="addP">
     <h2>Adicionar lugares</h2>
-    <p class="hint" style="margin:-6px 0 12px">Escreve o que queres ver, ou escolhe nas ideias. O plano em baixo refaz-se sozinho.</p>
+    <p class="hint" style="margin:-6px 0 12px">Escreve o que queres ver, ou escolhe nas ideias. O plano lá em cima refaz-se sozinho.</p>
     <div class="tabs">
       <button id="tabType" class="small">Escrever um lugar</button>
       <button id="tabPaste" class="small ghost">Colar uma lista</button>
@@ -272,8 +297,8 @@ select.need{border-color:var(--warn);border-width:2px}
       <div class="row" style="margin-top:10px"><button type="button" id="parse" class="ghost">Ler a lista</button></div>
       <div id="pv"></div>
     </form>
-    <p class="hint" style="margin-top:14px">Ponham só os essenciais e marquem-nos com ★. Depois <b>✨ Completar o plano</b> enche o tempo livre com lugares perto, sem tirar nenhum essencial. Ou vejam o <a href="#catalog">catálogo com fotos, tempos e preços</a>.</p>
-    <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:4px"><button type="button" class="ghost" id="fillPlan2" style="flex:1 1 150px">✨ Completar o plano</button><button type="button" class="ghost" id="rndOpen2" style="flex:1 1 150px">🎲 Plano ao calhas</button><button type="button" class="ghost danger" data-clear style="flex:1 1 150px">Limpar a lista e recomeçar</button></div>
+    <p class="hint" style="margin-top:14px">Ou vejam as <a href="#catalog" id="toCat">ideias com fotos, tempos e preços</a>, logo a seguir.</p>
+    <div class="row" hidden style="flex-wrap:wrap;gap:8px;margin-top:4px"><button type="button" class="ghost" id="fillPlan2" style="flex:1 1 150px">✨ Completar o plano</button><button type="button" class="ghost" id="rndOpen2" style="flex:1 1 150px">🎲 Plano ao calhas</button><button type="button" class="ghost danger" data-clear style="flex:1 1 150px">Limpar a lista e recomeçar</button></div>
   </div>
 </div></div>
 
@@ -287,26 +312,7 @@ select.need{border-color:var(--warn);border-width:2px}
   <div class="cgrid" id="ideas"></div>
 </div></section>
 
-<section class="pad" id="plan"><div class="wrap">
-  <h2>Os nossos três dias</h2>
-  <p class="sub">Feito automaticamente a partir da lista, sempre a sair do hotel. Em cada paragem: <b>☆</b> marca como imperdível, <b>Mudar…</b> passa para outro dia ou retira, <b>⏱</b> muda o tempo que ficam lá. "Tempo livre" quer dizer que cabe mais um lugar.</p>
-  <div class="prefs">
-    <div><div class="pl-h">Ritmo</div><div class="seg" id="pace"></div></div>
-    <div><div class="pl-h">O que preferimos <span class="hint" style="margin:0">toca para mudar</span></div><div class="chips" id="cats" style="margin:0"></div></div>
-    <p class="hint" id="prefNote" style="flex-basis:100%;margin:0"></p>
-    <p class="hint" id="wxSrc" style="flex-basis:100%;margin:0"></p>
-    <button type="button" class="rndbtn" id="fillPlan">✨ Completar o plano à volta dos imperdíveis</button>
-    <button type="button" class="rndbtn" id="rndOpen">🎲 Sem ideias? Plano ao calhas</button>
-    <div class="pbtn"><button type="button" class="ghost" id="fixBtn">📌 Fixar o plano</button><button type="button" id="shuffle">Baralhar os dias</button><button type="button" class="ghost" id="resetP">Repor</button><button type="button" class="ghost danger" data-clear>Limpar tudo</button></div>
-  </div>
-  <div id="whoL1"></div>
-  <div id="fixBar"></div>
-  <div class="days" id="days"></div>
-  <div class="exp"><button type="button" class="ghost" id="pdfBtn">🖨️ Guardar em PDF / imprimir</button><button type="button" class="ghost" id="calBtn">📅 Pôr no calendário</button></div>
-  <div id="over"></div>
-  <div class="box sug" id="sug" data-anc="sug" hidden></div>
-  <div class="tix box" id="tix" data-anc="tix"></div>
-</div></section>
+
 
 <section class="pad" style="padding-top:0" id="lista"><div class="wrap">
   <h2>A nossa lista</h2>
@@ -562,7 +568,7 @@ function jumpTo(id,a){const t=$(id);if(!t||t.hidden||!t.offsetParent){toast("Est
   document.querySelectorAll(".jump a.on").forEach(x=>x.classList.remove("on"));if(a)a.classList.add("on");
   head.classList.remove("jumpflash");void head.offsetWidth;head.classList.add("jumpflash");setTimeout(()=>head.classList.remove("jumpflash"),1700)}
 ["touchstart","wheel"].forEach(ev=>addEventListener(ev,e=>{if(!e.target.closest?.(".jump")){clearTimeout(jumpTo.k1);clearTimeout(jumpTo.k2)}},{passive:true}));
-document.querySelector(".jump").addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;e.preventDefault();jumpTo(a.getAttribute("href").slice(1),a)});
+document.addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;const id=a.getAttribute("href").slice(1);if(!id||!$(id))return;e.preventDefault();jumpTo(id,a.closest(".jump")?a:null)});
 const IMG={};const SEED=[{"id": "2w76a9ih2s9ba8szeh6s", "name": "WeihnachtsZauber Gendarmenmarkt", "cat": "gendarmen", "area": "", "by": "", "must": false, "pin": "", "t": 0}, {"id": "dpj5e2t1kne35z743xwk", "name": "Reichstag dome", "cat": "reichstag", "area": "", "by": "", "must": false, "pin": "1", "t": 1, "at": "17.75"}, {"id": "j62kuyx9m8qxwjo5aqhp", "name": "TV Tower (Fernsehturm)", "cat": "tower", "area": "", "by": "", "must": false, "pin": "", "t": 2}, {"id": "kxj7qmsasw9we8piryb5", "name": "Memorial do Holocausto", "cat": "holocaust", "area": "", "by": "", "must": false, "pin": "", "t": 3}, {"id": "p2t9e2ajhnt9n8twebuz", "name": "Topografia do Terror", "cat": "topo", "area": "", "by": "", "must": false, "pin": "", "t": 4}, {"id": "p6rnbjo19wdk1lie4cec", "name": "Berliner Weihnachtszeit (Rotes Rathaus)", "cat": "rathaus", "area": "", "by": "", "must": false, "pin": "", "t": 5}, {"id": "t33siortzh23d5j86j6x", "name": "Brandenburg Gate", "cat": "gate", "area": "", "by": "", "must": false, "pin": "", "t": 6}, {"id": "zsi1zqe5prxl2ggwq1np", "name": "Lucia Christmas market (Kulturbrauerei)", "cat": "lucia", "area": "", "by": "", "must": false, "pin": "", "t": 7}];
 let shared=[],mine=[],places=[],db=null,col=null,canWrite=false,OV={};
 try{OV=JSON.parse(localStorage.getItem("bp-ov")||"{}")||{}}catch(e){OV={}}
@@ -1018,7 +1024,7 @@ let scrollT;addEventListener("scroll",()=>{requestAnimationFrame(drawPeers);if(D
 addEventListener("resize",()=>requestAnimationFrame(drawPeers));
 setInterval(()=>{if(LIVE&&pend)flushPos();drawPeers()},20000);
 function drawPeers(){const lay=$("cursors");if(!lay)return;const now=Date.now();const list=(()=>{const by=new Map();for(const e of Object.entries(PEERS)){const p=e[1];if(!p||now-p.seen>=75000)continue;const k=whoKey(p.n)||e[0];if(whoKey(p.n)===whoKey(meName())&&p.n)continue;const o=by.get(k);if(!o||o[1].seen<p.seen)by.set(k,e)}return[...by.values()]})();
-  const bar=$("peers");if(!LIVE){bar.hidden=true;lay.innerHTML="";return}bar.hidden=false;
+  const bar=$("peers");if(!LIVE){bar.hidden=true;lay.innerHTML="";return}bar.hidden=!list.length;/* only when someone else is here */
   const me=meName();
   $("peersIn").innerHTML=`<span style="color:var(--mut)">Agora aqui:</span><button type="button" class="pchip" data-go="" title="Mudar o meu nome"><span class="pini" style="--pc:${colorFor(me)}">${esc(ini(me))}</span>${me?esc(me):"tu"} (tu)</button>`+list.map(([id,p])=>`<button type="button" class="pchip" data-go="${esc(id)}"><span class="pini" style="--pc:${colorFor(p.n)}">${esc(ini(p.n))}</span>${p.n?esc(p.n):"sem nome"}</button>`).join("")+(list.length?"":`<span class="hint" style="margin:0">só tu, por agora</span>`);
   const sx=scrollX,sy=scrollY,have=new Set();
@@ -1237,12 +1243,12 @@ function render(){
   $("legend").innerHTML=`<span><svg width="14" height="14" viewBox="0 0 14 14" style="vertical-align:middle;margin-right:6px"><rect x="1" y="1" width="12" height="12" rx="2" fill="var(--yel)" stroke="var(--ink)" stroke-width="1.5"/></svg>Hotel</span>`+P.day.map(d=>`<span><i style="background:var(${d.c})"></i>${d.sh} · ${pl(d.rows.filter(r=>r.it).length,"paragem","paragens")}</span>`).join("");
 }
 function stopHTML(r,d){
-  if(r.brk)return `<div class="stop brk"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b">${legHTML(r.leg)}<div class="n">${r.brk}</div>${r.free?`<div class="d">Dá para mais um lugar aqui. Adicionem-no lá em cima.</div>`:""}</div></div>`;
+  if(r.brk)return `<div class="stop brk"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b">${legHTML(r.leg)}<div class="n">${r.brk}</div>${r.free?`<div class="d">Dá para mais um lugar aqui. Adicionem-no em ➕ Adicionar.</div>`:""}</div></div>`;
   const it=r.it,c=it.c,id=esc(it.p.id);
   return `<div class="stop${flashCls(it.p.id)}" data-anc="s:${id}"${flashVar(it.p.id)}><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b"${whoVar(it.p.by)}>${legHTML(r.leg)}<div class="n">${it.p.must?'<span class="star">★</span> ':""}<a href="${esc(gmURL(it))}" target="_blank" rel="noopener" title="Abrir no Google Maps">${esc(it.name)}</a> ${whoBadge(it.p.by)}</div><div class="d">${esc(AREAS[it.ar]?.n||"")}</div>${c?.hs?(d&&c.h&&!c.h[d.dow]?`<div class="d">Horário de ${esc(d.sh.toLowerCase())} não confirmado: vejam antes de ir</div>`:`<div class="d">${esc(c.hs)} <span style="opacity:.75">(${c.src})</span></div>`):""}${c?.id==="reichstag"?`<div class="remind">🪪 ${esc(REICH_TXT)} <span style="opacity:.75">(${REICH_SRC})</span></div>`:""}${c?.info?`<details><summary>Mais info</summary>${esc(c.info)}</details>`:""}${!c?.hs&&it.k!=="out"?`<div class="d">Horário não confirmado: vejam antes de ir</div>`:""}${r.fixed?`<div class="fixb">🔒 Já reservado: ${DAYS[+it.p.pin]?.sh.toLowerCase()||""} às ${fmt(it.at)}. O resto do dia arruma-se à volta.</div>`:c?.book?`<div class="w">Reservar antes: ${esc(c.book)}</div>`:""}${r.w.map(x=>`<div class="w">${x}</div>`).join("")}<div class="sctl"><button class="${it.p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!it.p.must}" aria-label="Imperdível" title="${it.p.must?"Imperdível (tocar para tirar)":"Marcar como imperdível"}">${it.p.must?"★":"☆"}</button><select data-act="move" data-id="${id}" aria-label="Mudar de dia ou saltar"><option value="">Mudar…</option>${DAYS.map((x,i)=>`<option value="${i}">Para ${x.sh.toLowerCase()}</option>`).join("")}<option value="any">Qualquer dia</option><option value="skip">Saltar (fica na lista)</option>${it.at!=null?`<option value="unfix">Tirar a hora marcada</option>`:`<option value="fix">Já temos hora marcada…</option>`}<option value="del">Retirar da lista</option></select><select data-act="dur" data-id="${id}" aria-label="Tempo neste lugar"><option value="">⏱ ${dur(it.dur)}</option>${[15,30,45,60,90,120,180].filter(m=>m!==it.dur).map(m=>`<option value="${m}">Ficar ${dur(m)}</option>`).join("")}${it.ud?`<option value="0">Tempo sugerido</option>`:""}</select></div></div></div>`;
 }
 function renderDays(){
-  if(!places.length){$("days").innerHTML=`<div class="empty" style="grid-column:1/-1"><b style="color:var(--ink)">O plano aparece aqui assim que adicionarem lugares.</b><br>Escreve um lugar lá em cima, cola a lista do Google Maps, ou toca nas ideias.</div>`;$("over").innerHTML="";return}
+  if(!places.length){$("days").innerHTML=`<div class="empty" style="grid-column:1/-1"><b style="color:var(--ink)">O plano aparece aqui assim que adicionarem lugares.</b><br>Escreve um lugar em ➕ Adicionar (mais abaixo), cola a lista do Google Maps, ou toca nas ideias.</div>`;$("over").innerHTML="";return}
   const td=DAYDATE.indexOf(nowB().date),trip=nowB().date==="2026-12-14"?3:td;
   $("days").innerHTML=P.day.map(d=>{const n=d.rows.filter(r=>r.it).length;const di=P.day.indexOf(d);if(trip>di&&di>=0&&trip>=0)return `<details class="past" style="--c:var(${d.c})"><summary>${esc(d.n)} · já passou (${pl(n,"paragem","paragens")})</summary>${d.rows.map(r=>stopHTML(r,d)).join("")}</details>`;return `<div class="day" style="--c:var(${d.c})" data-anc="d:${P.day.indexOf(d)}"><h3>${esc(d.n)}</h3>${wxLine(d.dow)?`<div class="wx">${wxLine(d.dow)}</div>`:""}<div class="meta">${d.dow===5?"Check-in 14:00, saída 14:30":"Saída 09:30"} · ${n?pl(n,"paragem","paragens"):"ainda sem paragens"}</div>${n?`<a class="gm" style="margin:-4px 0 14px" href="${esc(gmRoute(d))}" target="_blank" rel="noopener">${PIN}Ver o percurso do dia no Google Maps</a>`:""}${d.rows.length?d.rows.map(r=>stopHTML(r,d)).join(""):`<div class="empty">Ainda nada. Mais lugares na lista enchem este dia.</div>`}</div>`}).join("");
   const o=[];

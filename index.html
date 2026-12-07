@@ -190,7 +190,7 @@ a{color:inherit}
 .remind{background:var(--card);border-left:4px solid var(--yel);padding:8px 10px;margin:6px 0;font-size:14px;border-radius:6px}
 details.past>summary{cursor:pointer;font-weight:700;padding:10px 0;border-top:8px solid var(--c);color:var(--mut)}
 .calrow{display:flex;flex-direction:column;gap:8px;margin:10px 0}.calrow a{padding:12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink);font-weight:600;background:var(--card)}
-@media print{.jump,.banner,.peers,#cursors,.sendbar,.first,#catalog,.prefs,#sug,.sctl,.gm,#whoL1,#whoL2,.toast,.sheet,.gate,.exp,#hoje,footer,.fixbar button,section:has(#list){display:none!important}body{background:#fff;color:#000}.day{break-inside:avoid}}
+@media print{.jump,.banner,.peers,#cursors,.sendbar,.first,#catalog,.prefs,#sug,.sctl,.gm,#whoL1,#whoL2,.toast,.sheet,.nice,.gate,.exp,#hoje,footer,.fixbar button,section:has(#list){display:none!important}body{background:#fff;color:#000}.day{break-inside:avoid}}
 .tact{flex:none;white-space:nowrap;background:var(--yel);color:var(--yink);border:0;min-height:34px;padding:4px 12px;font-size:14px}
 select.need{border-color:var(--warn);border-width:2px}
 .cattabs{margin:0 0 14px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -254,7 +254,7 @@ select.need{border-color:var(--warn);border-width:2px}
   <div id="whoL1"></div>
   <div id="fixBar"></div>
   <div class="days" id="days"></div>
-  <div class="exp"><button type="button" class="ghost" id="pdfBtn">🖨️ Guardar em PDF / imprimir</button><button type="button" class="ghost" id="calBtn">📅 Pôr no calendário</button></div>
+  <div class="exp"><button type="button" id="niceBtn">🖼️ Ver o plano bonito (para guardar ou enviar)</button><button type="button" class="ghost" id="calBtn">📅 Pôr no calendário</button></div>
   <div id="over"></div>
   <div class="box sug" id="sug" data-anc="sug" hidden></div>
   <div class="tix box" id="tix" data-anc="tix"></div>
@@ -1211,10 +1211,69 @@ $("fixBtn").onclick=()=>{if(PREF.fix){unfixPlan();return}const d={};P.day.forEac
   setPref({fix:{d,by:meName().slice(0,40),ts:Date.now()}});toast(prefDoc&&canWrite?"Plano fixado para toda a família":"Plano fixado neste telemóvel","Desfazer",()=>setPref({fix:old}))};
 function unfixPlan(){const old=PREF.fix;setPref({fix:null});toast("Plano solto: volta a arrumar-se sozinho","Desfazer",()=>setPref({fix:old}))}
 document.addEventListener("click",e=>{if(e.target.closest("#unfix"))unfixPlan()});
-$("pdfBtn").onclick=()=>{$("calSheet").hidden=true;let b=$("pdfHelp");if(!b){b=document.createElement("div");b.id="pdfHelp";b.className="box pdfhelp";document.querySelector(".exp").after(b)}
+const pdfGo=()=>{$("calSheet").hidden=true;let b=$("pdfHelp");if(!b){b=document.createElement("div");b.id="pdfHelp";b.className="box pdfhelp";(($("niceSheet")&&!$("niceSheet").hidden)?$("niceSheet"):document.querySelector(".exp")).after(b)}
   b.innerHTML=`<b>Guardar o plano em PDF</b><ul style="margin:6px 0 0;padding-left:20px"><li><b>iPhone (Safari):</b> toca em <b>Partilhar</b> (o quadrado com a seta ⬆️) › <b>Imprimir</b> › na pré-visualização toca em <b>Partilhar</b> outra vez › <b>Guardar em Ficheiros</b>.</li><li><b>Se abriste a página dentro de outra app</b> (Claude, WhatsApp…): primeiro toca em ⋯ ou na bússola e escolhe <b>Abrir no Safari</b>.</li><li><b>Computador:</b> abre-se a janela de imprimir; escolham «Guardar como PDF».</li></ul><p class="hint" style="margin:6px 0 0">Também dá para usar «Copiar o plano em texto», mais abaixo, e colar no WhatsApp ou nas Notas.</p>`;
   try{b.scrollIntoView({block:"center",behavior:"smooth"})}catch(e){}
   if(!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent))setTimeout(()=>{try{window.print()}catch(e){}},300)};
+/* "Ver o plano bonito": one picture per day, drawn on a canvas, shown inline (no overlay); share or press-and-hold to save */
+const NICECOL=["#d4361b","#1f4f8f","#0b7d45"];
+if(window.CanvasRenderingContext2D&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+function niceImg(src){return new Promise(res=>{if(!src)return res(null);const i=new Image();let done=false;const fin=v=>{if(!done){done=true;res(v)}};i.onload=()=>fin(i);i.onerror=()=>fin(null);setTimeout(()=>fin(null),4000);i.src=src})}
+function niceWrap(x,t,maxW){const w=String(t).split(/\s+/),L=[];let l="";for(const s of w){const tt=l?l+" "+s:s;if(x.measureText(tt).width>maxW&&l){L.push(l);l=s}else l=tt}if(l)L.push(l);return L}
+async function niceDay(d,di,photos){const W=1080,col=NICECOL[di%3],F='Barlow,"Helvetica Neue",Arial,sans-serif',FC='"Barlow Condensed",Barlow,"Helvetica Neue",Arial,sans-serif';
+  const rows=d.rows.filter(r=>r.it||r.brk);const cv=document.createElement("canvas");const x0=cv.getContext("2d");
+  /* measure */const PH=150,lay=[];let y=300;
+  x0.font=`700 46px ${FC}`;
+  for(const r of rows){if(r.brk){lay.push({r,y,h:70});y+=70;continue}
+    const reich=r.it.c?.id==="reichstag";const tw=(W-230-50)-(photos[r.it.p.id]?PH+40:28)-28;const nl=niceWrap(x0,(r.it.p.must?"★ ":"")+r.it.name,tw).slice(0,3);
+    const h=Math.max(photos[r.it.p.id]?PH+32:0,40+nl.length*52+30+(reich?60:0)+20);lay.push({r,y,h,nl,reich});y+=h+14}
+  const H=y+120;cv.width=W;cv.height=H;const x=cv.getContext("2d");
+  x.fillStyle="#fbfaf7";x.fillRect(0,0,W,H);
+  x.fillStyle=col;x.fillRect(0,0,W,250);
+  x.fillStyle="rgba(255,255,255,.85)";x.font=`600 34px ${F}`;x.fillText("Berlim em Família",60,72);
+  x.fillStyle="#fff";x.font=`700 92px ${FC}`;x.fillText(d.n.split(" · ")[0],60,165);
+  const wx=wxLine(d.dow).replace(/<[^>]+>/g,"");x.fillStyle="rgba(255,255,255,.92)";if(wx){let fs=32;do{x.font=`500 ${fs}px ${F}`;fs--}while(fs>20&&x.measureText(wx).width>W-120);x.fillText(wx,60,220)}
+  const n=rows.filter(r=>r.it).length;x.textAlign="right";x.font=`600 30px ${F}`;x.fillText(n===1?"1 paragem":n+" paragens",W-60,72);x.textAlign="left";
+  if(lay.length){x.strokeStyle=col;x.lineWidth=6;x.beginPath();x.moveTo(190,lay[0].y+30);x.lineTo(190,lay.at(-1).y+30);x.stroke()}
+  for(const L of lay){const r=L.r;
+    x.fillStyle=r.brk?"#888":"#141414";x.font=`700 ${r.brk?34:40}px ${FC}`;x.fillText(fmt(r.t),60,L.y+44);
+    x.fillStyle=r.brk?"#fbfaf7":col;x.strokeStyle=col;x.lineWidth=5;x.beginPath();x.arc(190,L.y+30,r.brk?10:14,0,7);x.fill();x.stroke();
+    if(r.brk){x.fillStyle="#777";x.font=`500 34px ${F}`;x.fillText(String(r.brk).replace(/<[^>]+>/g,""),230,L.y+42);continue}
+    const it=r.it,cx=230,cw=W-cx-50;
+    x.fillStyle=L.reich?"#fff6c2":"#ffffff";x.strokeStyle=L.reich?"#e0c200":"#e6e3dc";x.lineWidth=L.reich?4:2;x.beginPath();x.roundRect(cx,L.y,cw,L.h,22);x.fill();x.stroke();
+    const im=photos[it.p.id];let tx=cx+28;
+    if(im){x.save();x.beginPath();x.roundRect(cx+16,L.y+16,PH,PH,16);x.clip();const s=Math.max(PH/im.width,PH/im.height),iw=im.width*s,ih=im.height*s;x.drawImage(im,cx+16+(PH-iw)/2,L.y+16+(PH-ih)/2,iw,ih);x.restore();tx=cx+16+PH+24}
+    x.fillStyle="#141414";x.font=`700 46px ${FC}`;L.nl.forEach((l,i)=>x.fillText(l,tx,L.y+60+i*52));
+    let sy=L.y+60+L.nl.length*52;x.font=`500 30px ${F}`;x.fillStyle="#5b5b5b";
+    const bits=["⏱ "+dur(it.dur)];if(r.fixed)bits.push("🎟️ hora marcada");if(it.p.by)bits.push("escolha de "+String(it.p.by).trim());
+    x.fillText(bits.join("  ·  ").slice(0,60),tx,sy);
+    if(L.reich){x.fillStyle="#6b5a00";x.font=`600 28px ${F}`;x.fillText("🪪 Levem documento original com foto",tx,sy+48)}}
+  x.fillStyle="#8a8a8a";x.font=`500 28px ${F}`;x.fillText("A sair do hotel no Checkpoint Charlie · horas aproximadas",60,H-50);
+  return cv}
+async function niceMake(){const out=[];const photos={};const need=[];
+  P.day.forEach(d=>d.rows.forEach(r=>{if(r.it&&r.it.c?.p)need.push([r.it.p.id,photoURL(r.it.c.p)])}));
+  await Promise.all(need.map(async([id,u])=>{photos[id]=await niceImg(u)}));
+  for(let i=0;i<P.day.length;i++){const d=P.day[i];if(!d.rows.some(r=>r.it))continue;let cv=await niceDay(d,i,photos),url;
+    try{url=cv.toDataURL("image/jpeg",.88)}catch(e){cv=await niceDay(d,i,{});url=cv.toDataURL("image/jpeg",.88)}
+    out.push({n:d.sh,url})}
+  return out}
+async function niceFiles(imgs){return Promise.all(imgs.map(async(m,i)=>{const b=await (await fetch(m.url)).blob();return new File([b],`berlim-${i+1}-${m.n.toLowerCase().normalize("NFD").replace(/[^a-z]/g,"")}.jpg`,{type:"image/jpeg"})}))}
+$("niceBtn").onclick=async()=>{if(!places.length){toast("O plano está vazio");return}$("calSheet").hidden=true;$("pdfHelp")?.remove();
+  let b=$("niceSheet");if(!b){b=document.createElement("div");b.id="niceSheet";b.className="box nice";}document.querySelector(".exp").after(b);b.hidden=false;
+  b.innerHTML=`<b>A preparar as imagens…</b>`;const btn=$("niceBtn");btn.disabled=true;
+  try{try{await document.fonts?.ready}catch(e){}const imgs=await niceMake();
+    let canShare=false,files=null;try{files=await niceFiles(imgs);canShare=!!(navigator.canShare&&navigator.canShare({files}))}catch(e){}
+    b.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>O plano, um dia por imagem</b><button type="button" class="ghost small" id="niceClose">Fechar</button></div>
+      <p class="hint" style="margin:6px 0 10px">${canShare?"Toca em <b>Partilhar</b> para enviar no WhatsApp ou guardar nas Fotos. ":""}Também podes <b>tocar sem largar</b> numa imagem e escolher «Guardar» ou «Partilhar».</p>
+      ${canShare?`<button type="button" id="niceShare" style="width:100%;margin:0 0 12px">📤 Partilhar as ${imgs.length} imagens</button>`:""}
+      ${imgs.map(m=>`<img src="${m.url}" alt="Plano de ${esc(m.n)}" style="width:100%;height:auto;display:block;border-radius:12px;margin:0 0 12px;border:1px solid var(--line)">`).join("")}
+      <p class="hint" style="margin:4px 0 0">Preferem PDF? <button type="button" class="ghost small" id="pdfBtn">🖨️ Guardar em PDF / imprimir</button></p>`;
+    $("niceClose").onclick=()=>{b.hidden=true;try{$("niceBtn").scrollIntoView({block:"center"})}catch(e){}};
+    $("pdfBtn").onclick=pdfGo;
+    if(canShare)$("niceShare").onclick=async()=>{try{await navigator.share({files,title:"Berlim em Família"})}catch(e){if(e&&e.name!=="AbortError")toast("Não deu para partilhar aqui. Toca sem largar numa imagem para a guardar.")}};
+    try{b.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}
+  }catch(e){b.innerHTML=`<b>Não deu para fazer as imagens.</b> <button type="button" class="ghost small" id="pdfBtn">🖨️ Guardar em PDF / imprimir</button>`;$("pdfBtn").onclick=pdfGo}
+  finally{btn.disabled=false}};
 const gcal=(d,di)=>{const rs=d.rows.filter(r=>r.it);if(!rs.length)return"";const pad=n=>String(n).padStart(2,"0");const dt=h=>{const m=Math.round(h*60);return DAYDATE[di].replace(/-/g,"")+"T"+pad(Math.floor(m/60))+pad(m%60)+"00"};const last=rs.at(-1);
   const det=rs.map(r=>fmt(r.t)+" "+r.it.name+(r.fixed?" (hora marcada)":"")).join("\n")+"\n\nMapa: "+gmRoute(d);
   return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Berlim: "+d.sh)+"&dates="+dt(rs[0].t-(rs[0].leg?rs[0].leg.m/60:0))+"/"+dt(last.t+last.it.dur/60)+"&ctz=Europe/Berlin&location="+encodeURIComponent("Berlin")+"&details="+encodeURIComponent(det)};
@@ -1225,7 +1284,7 @@ function icsText(){const pad=n=>String(n).padStart(2,"0");const dt=(di,h)=>{cons
   L.push("END:VCALENDAR");return L.map(fold).join("\r\n")+"\r\n"}
 const STANDALONE=/github\.io$/.test(location.hostname)||!!window.__STANDALONE;
 $("calBtn").onclick=()=>{if(!places.length){toast("O plano está vazio");return}const ls=P.day.map((d,i)=>{const u=gcal(d,i);return u?`<a href="${esc(u)}" target="_blank" rel="noopener">📅 Google Calendar: ${esc(d.n)}</a>`:""}).filter(Boolean);
-  $("pdfHelp")?.remove();$("calLinks").innerHTML=(STANDALONE?`<a href="#" id="icsDl">📥 Ficheiro para qualquer calendário (iPhone, Outlook…), uma entrada por paragem</a>`:"")+ls.join("");placeSheet($("calSheet"),document.querySelector(".exp"))};
+  $("pdfHelp")?.remove();if($("niceSheet"))$("niceSheet").hidden=true;$("calLinks").innerHTML=(STANDALONE?`<a href="#" id="icsDl">📥 Ficheiro para qualquer calendário (iPhone, Outlook…), uma entrada por paragem</a>`:"")+ls.join("");placeSheet($("calSheet"),document.querySelector(".exp"))};
 $("calClose").onclick=()=>{$("calSheet").hidden=true};
 document.addEventListener("click",e=>{if(!e.target.closest("#icsDl"))return;e.preventDefault();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([icsText()],{type:"text/calendar"}));a.download="berlim-em-familia.ics";document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)});
 if(STANDALONE&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});

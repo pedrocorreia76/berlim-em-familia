@@ -180,7 +180,8 @@ a{color:inherit}
 .jump .wrap{display:flex;flex-wrap:wrap;gap:5px;overflow-x:auto;padding:0 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.jump .wrap::-webkit-scrollbar{display:none}
 .jump a{flex:0 0 auto;padding:5px 9px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--card)}
 .jump a[hidden]{display:none}
-@media (max-width:480px){.jump .ic{display:none}.jump .wrap{flex-wrap:nowrap;gap:4px}.jump a{padding:6px 10px;font-size:14px}}
+.jump .wrap{flex-wrap:nowrap;scroll-padding:0 16px}
+@media (max-width:480px){.jump .ic{display:none}.jump .wrap{gap:4px}.jump a{padding:6px 11px;font-size:14px}}
 .hoje h2{margin:0 0 6px}.hoje .now{font-size:15px;color:var(--mut);margin:0 0 8px}
 .hoje .nx{font-size:20px;font-weight:700;margin:2px 0}
 .ir{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;margin:12px 0 6px;border-radius:12px;background:#1a73e8;color:#fff!important;font-size:20px;font-weight:800;text-decoration:none}
@@ -235,7 +236,7 @@ select.need{border-color:var(--warn);border-width:2px}
   <button type="button" id="sendMine">Copiar para enviar ao Pedro</button>
 </div></div>
 
-<div class="topbar" id="topbar"><nav class="jump" aria-label="Ir para"><div class="wrap"><a href="#hoje" id="jHoje" hidden><span class="ic">📍 </span>Hoje</a><a href="#plan"><span class="ic">🗓️ </span>Plano</a><a href="#addP"><span class="ic">➕ </span>Adicionar</a><a href="#lista"><span class="ic">📋 </span>Lista</a><a href="#tix"><span class="ic">🚇 </span>Bilhetes</a></div></nav><div class="peers" id="peers" hidden><div class="wrap" id="peersIn"></div></div></div>
+<div class="topbar" id="topbar"><nav class="jump" aria-label="Ir para"><div class="wrap"><a href="#hoje" id="jHoje" hidden><span class="ic">📍 </span>Hoje</a><a href="#plan"><span class="ic">🗓️ </span>Plano</a><a href="#tix"><span class="ic">🚇 </span>Bilhetes</a><a href="#addP"><span class="ic">➕ </span>Adicionar</a><a href="#catalog"><span class="ic">🖼️ </span>Categorias</a><a href="#lista"><span class="ic">📋 </span>Lista</a><a href="#mudancas"><span class="ic">🕘 </span>Mudanças</a></div></nav><div class="peers" id="peers" hidden><div class="wrap" id="peersIn"></div></div></div>
 <section class="pad" id="hoje" hidden style="padding-bottom:0"><div class="wrap"><div class="box hoje" id="hojeIn" data-anc="hoje"></div></div></section>
 <section class="pad" id="plan"><div class="wrap">
   <h2>Os nossos três dias</h2>
@@ -565,8 +566,20 @@ function jumpTo(id,a){const t=$(id);if(!t||t.hidden||!t.offsetParent){toast("Est
   const head=t.matches("section")?(t.querySelector("h2,h3,summary,.box")||t):t;
   const go=()=>{const d=t.getBoundingClientRect().top-barH()-8;if(Math.abs(d)>3)scrollTo(0,Math.max(0,scrollY+d))};
   go();clearTimeout(jumpTo.k1);clearTimeout(jumpTo.k2);jumpTo.k1=setTimeout(go,250);jumpTo.k2=setTimeout(go,800);/* re-aim if photos above load and push it down */
-  document.querySelectorAll(".jump a.on").forEach(x=>x.classList.remove("on"));if(a)a.classList.add("on");
+  if(a){spyHold=Date.now()+1200;jumpOn(a,true)}
   head.classList.remove("jumpflash");void head.offsetWidth;head.classList.add("jumpflash");setTimeout(()=>head.classList.remove("jumpflash"),1700)}
+
+/* scroll spy: highlight the section you're in and centre its chip, so the neighbours show on both sides */
+const JUMPS=[...document.querySelectorAll(".jump a[href^='#']")];
+function jumpOn(a,smooth){if(!a)return;if(!a.classList.contains("on")){JUMPS.forEach(x=>x.classList.remove("on"));a.classList.add("on")}
+  const w=a.parentElement;const left=a.offsetLeft-(w.clientWidth-a.offsetWidth)/2;try{w.scrollTo({left:Math.max(0,left),behavior:smooth?"smooth":"auto"})}catch(e){w.scrollLeft=Math.max(0,left)}}
+let spyHold=0,spyK=0;
+function spy(){spyK=0;if(Date.now()<spyHold)return;const lim=barH()+60;let cur=null;
+  for(const a of JUMPS){if(!a.offsetParent)continue;const t=$(a.getAttribute("href").slice(1));if(!t||t.hidden||!t.offsetParent)continue;if(t.getBoundingClientRect().top<=lim)cur=a}
+  if(!cur)cur=JUMPS.find(a=>a.offsetParent);
+  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4){const vis=JUMPS.filter(a=>a.offsetParent);cur=vis.at(-1)||cur}
+  if(cur&&!cur.classList.contains("on"))jumpOn(cur,true)}
+addEventListener("scroll",()=>{if(!spyK)spyK=requestAnimationFrame(spy)},{passive:true});addEventListener("resize",()=>setTimeout(spy,100));setTimeout(spy,300);
 ["touchstart","wheel"].forEach(ev=>addEventListener(ev,e=>{if(!e.target.closest?.(".jump")){clearTimeout(jumpTo.k1);clearTimeout(jumpTo.k2)}},{passive:true}));
 document.addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;const id=a.getAttribute("href").slice(1);if(!id||!$(id))return;e.preventDefault();jumpTo(id,a.closest(".jump")?a:null)});
 const IMG={};const SEED=[{"id": "2w76a9ih2s9ba8szeh6s", "name": "WeihnachtsZauber Gendarmenmarkt", "cat": "gendarmen", "area": "", "by": "", "must": false, "pin": "", "t": 0}, {"id": "dpj5e2t1kne35z743xwk", "name": "Reichstag dome", "cat": "reichstag", "area": "", "by": "", "must": false, "pin": "1", "t": 1, "at": "17.75"}, {"id": "j62kuyx9m8qxwjo5aqhp", "name": "TV Tower (Fernsehturm)", "cat": "tower", "area": "", "by": "", "must": false, "pin": "", "t": 2}, {"id": "kxj7qmsasw9we8piryb5", "name": "Memorial do Holocausto", "cat": "holocaust", "area": "", "by": "", "must": false, "pin": "", "t": 3}, {"id": "p2t9e2ajhnt9n8twebuz", "name": "Topografia do Terror", "cat": "topo", "area": "", "by": "", "must": false, "pin": "", "t": 4}, {"id": "p6rnbjo19wdk1lie4cec", "name": "Berliner Weihnachtszeit (Rotes Rathaus)", "cat": "rathaus", "area": "", "by": "", "must": false, "pin": "", "t": 5}, {"id": "t33siortzh23d5j86j6x", "name": "Brandenburg Gate", "cat": "gate", "area": "", "by": "", "must": false, "pin": "", "t": 6}, {"id": "zsi1zqe5prxl2ggwq1np", "name": "Lucia Christmas market (Kulturbrauerei)", "cat": "lucia", "area": "", "by": "", "must": false, "pin": "", "t": 7}];

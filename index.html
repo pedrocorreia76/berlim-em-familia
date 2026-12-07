@@ -133,6 +133,7 @@ section,[id=addP],#tix,#hoje,#days,#mudancas,#lista,#catalog,#plan{scroll-margin
 .jumpflash{animation:jumpfl 1.6s ease-out}@keyframes jumpfl{0%,40%{outline:3px solid #e8704a;outline-offset:4px}100%{outline:3px solid transparent;outline-offset:4px}}
 button:active,a.gm:active,.jump a:active,a.ir:active,.gnames a:active{transform:scale(.96);opacity:.8}
 .peers .wrap{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:4px 16px}
+@media (max-width:700px){.peers .wrap{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.peers .wrap::-webkit-scrollbar{display:none}.peers .wrap>*{flex:0 0 auto;white-space:nowrap}}
 .pchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 10px 2px 2px;font-size:13px;min-height:28px;cursor:pointer}
 .pini{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--pc);color:#fff;font:700 11px/1 system-ui,sans-serif;letter-spacing:.02em}
 .peers details{margin-left:auto}.peers summary{cursor:pointer;color:var(--mut)}.peers ol{margin:6px 0 4px;padding-left:18px;max-height:40vh;overflow:auto}.peers li{margin:2px 0}

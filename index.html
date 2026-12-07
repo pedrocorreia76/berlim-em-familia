@@ -128,7 +128,9 @@ button.danger.arm{background:var(--warn);color:#fff}
 .pl{display:flex;gap:12px;border:1px solid var(--line);border-left:6px solid var(--pc,var(--line));border-radius:10px;padding:10px;background:var(--bg)}
 .peers{background:var(--bg);font-size:13px;border-top:1px solid var(--line)}
 .topbar{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 2px 6px rgb(0 0 0/.08)}
-section,[id=addP],#tix,#hoje,#days{scroll-margin-top:124px}
+section,[id=addP],#tix,#hoje,#days,#mudancas,#lista,#catalog,#plan{scroll-margin-top:calc(var(--barH,124px) + 8px)}
+.jump a.on{border-color:var(--acc,#e8704a);box-shadow:0 0 0 2px var(--acc,#e8704a) inset}
+.jumpflash{animation:jumpfl 1.6s ease-out}@keyframes jumpfl{0%,40%{outline:3px solid #e8704a;outline-offset:4px}100%{outline:3px solid transparent;outline-offset:4px}}
 button:active,a.gm:active,.jump a:active,a.ir:active,.gnames a:active{transform:scale(.96);opacity:.8}
 .peers .wrap{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;padding:4px 16px}
 .pchip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 10px 2px 2px;font-size:13px;min-height:28px;cursor:pointer}
@@ -547,6 +549,19 @@ const fmt=h=>{const m=Math.round(h*60);return String(Math.floor(m/60)).padStart(
 const pl=(n,a,b)=>n+" "+(n===1?a:b);
 const dur=m=>m<60?m+" min":Math.floor(m/60)+" h"+(m%60?" "+m%60+" min":"");
 function toast(m,act,fn){const t=$("toast");t.textContent=m;if(act){const b=document.createElement("button");b.type="button";b.textContent=act;b.className="tact";b.onclick=()=>{t.hidden=true;fn()};t.append(b)}t.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>t.hidden=true,act?6000:2800)}
+
+/* top bar: scroll by JS so every chip works (artifact iframe + Safari) and lands below the bar, whatever its height */
+const barH=()=>{const t=$("topbar");return t?Math.ceil(t.getBoundingClientRect().height):124};
+const setBarH=()=>document.documentElement.style.setProperty("--barH",barH()+"px");
+try{new ResizeObserver(setBarH).observe($("topbar"))}catch(e){addEventListener("resize",setBarH)}setBarH();
+function jumpTo(id,a){const t=$(id);if(!t||t.hidden||!t.offsetParent){toast("Esta parte não está visível agora.");return}
+  const head=t.matches("section")?(t.querySelector("h2,h3,summary,.box")||t):t;
+  const go=()=>{const d=t.getBoundingClientRect().top-barH()-8;if(Math.abs(d)>3)scrollTo(0,Math.max(0,scrollY+d))};
+  go();clearTimeout(jumpTo.k1);clearTimeout(jumpTo.k2);jumpTo.k1=setTimeout(go,250);jumpTo.k2=setTimeout(go,800);/* re-aim if photos above load and push it down */
+  document.querySelectorAll(".jump a.on").forEach(x=>x.classList.remove("on"));if(a)a.classList.add("on");
+  head.classList.remove("jumpflash");void head.offsetWidth;head.classList.add("jumpflash");setTimeout(()=>head.classList.remove("jumpflash"),1700)}
+["touchstart","wheel"].forEach(ev=>addEventListener(ev,e=>{if(!e.target.closest?.(".jump")){clearTimeout(jumpTo.k1);clearTimeout(jumpTo.k2)}},{passive:true}));
+document.querySelector(".jump").addEventListener("click",e=>{const a=e.target.closest("a[href^='#']");if(!a)return;e.preventDefault();jumpTo(a.getAttribute("href").slice(1),a)});
 const IMG={};const SEED=[{"id": "2w76a9ih2s9ba8szeh6s", "name": "WeihnachtsZauber Gendarmenmarkt", "cat": "gendarmen", "area": "", "by": "", "must": false, "pin": "", "t": 0}, {"id": "dpj5e2t1kne35z743xwk", "name": "Reichstag dome", "cat": "reichstag", "area": "", "by": "", "must": false, "pin": "1", "t": 1, "at": "17.75"}, {"id": "j62kuyx9m8qxwjo5aqhp", "name": "TV Tower (Fernsehturm)", "cat": "tower", "area": "", "by": "", "must": false, "pin": "", "t": 2}, {"id": "kxj7qmsasw9we8piryb5", "name": "Memorial do Holocausto", "cat": "holocaust", "area": "", "by": "", "must": false, "pin": "", "t": 3}, {"id": "p2t9e2ajhnt9n8twebuz", "name": "Topografia do Terror", "cat": "topo", "area": "", "by": "", "must": false, "pin": "", "t": 4}, {"id": "p6rnbjo19wdk1lie4cec", "name": "Berliner Weihnachtszeit (Rotes Rathaus)", "cat": "rathaus", "area": "", "by": "", "must": false, "pin": "", "t": 5}, {"id": "t33siortzh23d5j86j6x", "name": "Brandenburg Gate", "cat": "gate", "area": "", "by": "", "must": false, "pin": "", "t": 6}, {"id": "zsi1zqe5prxl2ggwq1np", "name": "Lucia Christmas market (Kulturbrauerei)", "cat": "lucia", "area": "", "by": "", "must": false, "pin": "", "t": 7}];
 let shared=[],mine=[],places=[],db=null,col=null,canWrite=false,OV={};
 try{OV=JSON.parse(localStorage.getItem("bp-ov")||"{}")||{}}catch(e){OV={}}

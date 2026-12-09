@@ -180,6 +180,7 @@ a{color:inherit}
 .jump .wrap{display:flex;flex-wrap:wrap;gap:5px;overflow-x:auto;padding:0 16px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.jump .wrap::-webkit-scrollbar{display:none}
 .jump a{flex:0 0 auto;padding:5px 9px;border:1px solid var(--line);border-radius:999px;font-size:13px;font-weight:600;color:var(--ink);text-decoration:none;background:var(--card)}
 .jump a[hidden]{display:none}
+button,a,summary,select,label,.chip{touch-action:manipulation}
 .jump .wrap{flex-wrap:nowrap;scroll-padding:0 16px}
 @media (max-width:480px){.jump .ic{display:none}.jump .wrap{gap:4px}.jump a{padding:6px 11px;font-size:14px}}
 .hoje h2{margin:0 0 6px}.hoje .now{font-size:15px;color:var(--mut);margin:0 0 8px}
@@ -1263,18 +1264,22 @@ async function niceDay(d,di,photos){const W=1080,col=NICECOL[di%3],F='Barlow,"He
     if(L.reich){x.fillStyle="#6b5a00";x.font=`600 28px ${F}`;x.fillText("🪪 Levem documento original com foto",tx,sy+48)}}
   x.fillStyle="#8a8a8a";x.font=`500 28px ${F}`;x.fillText("A sair do hotel no Checkpoint Charlie · horas aproximadas",60,H-50);
   return cv}
+const tmo=(p,ms,v)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(v),ms))]);
 async function niceMake(){const out=[];const photos={};const need=[];
   P.day.forEach(d=>d.rows.forEach(r=>{if(r.it&&r.it.c?.p)need.push([r.it.p.id,photoURL(r.it.c.p)])}));
   await Promise.all(need.map(async([id,u])=>{photos[id]=await niceImg(u)}));
   for(let i=0;i<P.day.length;i++){const d=P.day[i];if(!d.rows.some(r=>r.it))continue;let cv=await niceDay(d,i,photos),url;
     try{url=cv.toDataURL("image/jpeg",.88)}catch(e){cv=await niceDay(d,i,{});url=cv.toDataURL("image/jpeg",.88)}
-    out.push({n:d.sh,url})}
+    let blob=null;try{blob=await tmo(new Promise(r=>cv.toBlob(r,"image/jpeg",.88)),5000,null)}catch(e){}
+    out.push({n:d.sh,url,blob})}
   return out}
-async function niceFiles(imgs){return Promise.all(imgs.map(async(m,i)=>{const b=await (await fetch(m.url)).blob();return new File([b],`berlim-${i+1}-${m.n.toLowerCase().normalize("NFD").replace(/[^a-z]/g,"")}.jpg`,{type:"image/jpeg"})}))}
+async function niceFiles(imgs){return Promise.all(imgs.map(async(m,i)=>{const b=m.blob;if(!b)throw 0;return new File([b],`berlim-${i+1}-${m.n.toLowerCase().normalize("NFD").replace(/[^a-z]/g,"")}.jpg`,{type:"image/jpeg"})}))}
+let niceBusy=false;
 $("niceBtn").onclick=async()=>{if(!places.length){toast("O plano está vazio");return}$("calSheet").hidden=true;$("pdfHelp")?.remove();
   let b=$("niceSheet");if(!b){b=document.createElement("div");b.id="niceSheet";b.className="box nice";}document.querySelector(".exp").after(b);b.hidden=false;
-  b.innerHTML=`<b>A preparar as imagens…</b>`;const btn=$("niceBtn");btn.disabled=true;
-  try{try{await document.fonts?.ready}catch(e){}const imgs=await niceMake();
+  const btn=$("niceBtn");if(niceBusy){toast("Já estou a preparar as imagens…");return}niceBusy=true;const lbl=btn.textContent;btn.textContent="⏳ A preparar as imagens…";
+  b.innerHTML=`<b>⏳ A preparar as imagens…</b> <span class="hint">demora uns segundos</span>`;try{b.scrollIntoView({block:"center"})}catch(e){}
+  try{try{await tmo(document.fonts?.ready,1000)}catch(e){}const imgs=await tmo(niceMake(),20000,null);if(!imgs||!imgs.length)throw new Error("timeout");
     let canShare=false,files=null;try{files=await niceFiles(imgs);canShare=!!(navigator.canShare&&navigator.canShare({files}))}catch(e){}
     b.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>O plano, um dia por imagem</b><button type="button" class="ghost small" id="niceClose">Fechar</button></div>
       <p class="hint" style="margin:6px 0 10px">${canShare?"Toca em <b>Partilhar</b> para enviar no WhatsApp ou guardar nas Fotos. ":""}Também podes <b>tocar sem largar</b> numa imagem e escolher «Guardar» ou «Partilhar».</p>
@@ -1286,7 +1291,7 @@ $("niceBtn").onclick=async()=>{if(!places.length){toast("O plano está vazio");r
     if(canShare)$("niceShare").onclick=async()=>{try{await navigator.share({files,title:"Berlim em Família"})}catch(e){if(e&&e.name!=="AbortError")toast("Não deu para partilhar aqui. Toca sem largar numa imagem para a guardar.")}};
     try{b.scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}
   }catch(e){b.innerHTML=`<b>Não deu para fazer as imagens.</b> <button type="button" class="ghost small" id="pdfBtn">🖨️ Guardar em PDF / imprimir</button>`;$("pdfBtn").onclick=pdfGo}
-  finally{btn.disabled=false}};
+  finally{niceBusy=false;btn.textContent=lbl;btn.disabled=false}};
 const gcal=(d,di)=>{const rs=d.rows.filter(r=>r.it);if(!rs.length)return"";const pad=n=>String(n).padStart(2,"0");const dt=h=>{const m=Math.round(h*60);return DAYDATE[di].replace(/-/g,"")+"T"+pad(Math.floor(m/60))+pad(m%60)+"00"};const last=rs.at(-1);
   const det=rs.map(r=>fmt(r.t)+" "+r.it.name+(r.fixed?" (hora marcada)":"")).join("\n")+"\n\nMapa: "+gmRoute(d);
   return "https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent("Berlim: "+d.sh)+"&dates="+dt(rs[0].t-(rs[0].leg?rs[0].leg.m/60:0))+"/"+dt(last.t+last.it.dur/60)+"&ctz=Europe/Berlin&location="+encodeURIComponent("Berlin")+"&details="+encodeURIComponent(det)};

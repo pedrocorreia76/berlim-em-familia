@@ -107,6 +107,8 @@ button{overflow-wrap:anywhere}
 .sctl select{border-width:1px;flex:0 1 auto;min-width:0}
 .sctl select[data-act=move]{max-width:6.2em}
 .sctl select[data-act=dur]{max-width:7.4em}
+.sctl select[data-act=time]{width:7.6em;max-width:7.6em;font-weight:700}
+.fixb.ut{background:var(--card,#fff);border:1.5px solid var(--ink);color:var(--ink)}
 .sctl button[data-act=must]{padding:3px 8px;font-size:16px;line-height:1}
 .stop details{font-size:13px;color:var(--mut);margin-top:2px}
 .stop summary{cursor:pointer;color:var(--mut)}
@@ -882,7 +884,7 @@ function plan(opt){opt=opt||{};
         let st=f.at-tot-travel(prev,b[0]).m/60+travel(prev,b[0]).m/60;const gap=st-t;if(gap>=.75){rows.push({brk:"Tempo livre · "+dur(Math.round(gap*4)/4*60),free:1,t,leg:null});}if(gap>0)t=st;
         b.forEach(i=>{const tr=travel(prev,i);const arr=t+tr.m/60;rows.push({it:i,t:arr,leg:tr,w:[]});t=arr+i.dur/60;prev=i})};
       const need=(f,from)=>{const b=pre.get(f)||[];let tot=0,p=from;b.forEach(i=>{tot+=travel(p,i).m/60+i.dur/60;p=i});return tot+travel(p,f).m/60};
-      const putFx=f=>{putPre(f);const tr=travel(prev,f);const w=[];if(t+tr.m/60>f.at+.01)w.push("Atenção: com o que vem antes, chegam atrasados a esta hora marcada");const gap=f.at-tr.m/60-t;if(gap>=.75)rows.push({brk:"Tempo livre · "+dur(Math.round(gap*4)/4*60),free:1,t,leg:null});rows.push({it:f,t:f.at,leg:tr,w,fixed:1});t=Math.max(t,f.at)+f.dur/60;prev=f;if(f.at>=17)dinner=dinner};
+      const putFx=f=>{putPre(f);const tr=travel(prev,f);const w=[];if(t+tr.m/60>f.at+.01)w.push("Atenção: com o que vem antes, chegam atrasados a esta hora marcada");{const h=f.c?.h?.[d.dow];if(h&&(f.at<h[0]-.01||f.at>h[1]+.02))w.push("Atenção: a esta hora está fechado");if(f.k==="out"&&f.at>16&&!buddy(f))w.push("Já de noite");if(outdoor(f)&&wetAt(d.dow,f.at))w.push("Previsão de chuva a esta hora: levem guarda-chuva ou troquem de dia")}const gap=f.at-tr.m/60-t;if(gap>=.75)rows.push({brk:"Tempo livre · "+dur(Math.round(gap*4)/4*60),free:1,t,leg:null});rows.push({it:f,t:f.at,leg:tr,w,fixed:1});t=Math.max(t,f.at)+f.dur/60;prev=f;if(f.at>=17)dinner=dinner};
       for(let j=0;j<list.length;j++){
         let it=list[j];
         if(!lunch&&t+travel(prev,it).m/60>=12.5){if(lq.length){it=lq.shift();j--}else{rows.push({brk:"Almoço",t,leg:null});t+=1;lunch=true}}
@@ -893,7 +895,7 @@ function plan(opt){opt=opt||{};
         if(it.k==="mkt"&&arr<15)arr=Math.max(15,h?.[0]||0);
         if(!lunch&&it.k!=="food"&&arr>=13&&t<14.5){const lt=Math.max(t,12.5);if(lt-t>=.75)rows.push({brk:"Tempo livre · "+dur(Math.round((lt-t)*4)/4*60),free:1,t,leg:null});rows.push({brk:"Almoço",t:lt,leg:null});t=lt+1;lunch=true;if(arr<t+tr.m/60)arr=t+tr.m/60}
         const gap=arr-tr.m/60-t;
-        if(fx.length&&arr+it.dur/60+need(fx[0],it)>fx[0].at){if(!lunch&&fx[0].at>=14&&t<14.5){const lt=Math.max(t,12.5);if(lt-t>=.75)rows.push({brk:"Tempo livre · "+dur(Math.round((lt-t)*4)/4*60),free:1,t,leg:null});rows.push({brk:"Almoço",t:lt,leg:null});t=lt+1;lunch=true}putFx(fx.shift());j--;continue}
+        if(fx.length&&arr+it.dur/60+need(fx[0],it)>fx[0].at){if(!lunch&&fx[0].at>=14&&t<14.5&&Math.max(t,Math.min(12.5,fx[0].at-need(fx[0],prev)-1))>=11.5){const lt=Math.max(t,Math.min(12.5,fx[0].at-need(fx[0],prev)-1));if(lt-t>=.75)rows.push({brk:"Tempo livre · "+dur(Math.round((lt-t)*4)/4*60),free:1,t,leg:null});rows.push({brk:"Almoço",t:lt,leg:null});t=lt+1;lunch=true}putFx(fx.shift());j--;continue}
         if(!h&&it.c?.h&&Object.keys(it.c.h).length<3)w.push("Horário deste dia não confirmado");
         if(h&&arr>h[1]+.02){late.push(it);continue}
         if(it.k==="out"&&arr>16&&!buddy(it))w.push("Já de noite");
@@ -904,7 +906,7 @@ function plan(opt){opt=opt||{};
         if(gap>=.75)rows.push({brk:"Tempo livre · "+dur(Math.round(gap*4)/4*60),free:1,t,leg:null});
         rows.push({it,t:arr,leg:tr,w});t=arr+it.dur/60;prev=it;
       }
-      if(fx.length&&!lunch&&fx[0].at>=14&&t<14.5){const lt=Math.max(t,12.5);if(lt-t>=.75)rows.push({brk:"Tempo livre · "+dur(Math.round((lt-t)*4)/4*60),free:1,t,leg:null});rows.push({brk:"Almoço",t:lt,leg:null});t=lt+1;lunch=true}
+      if(fx.length&&!lunch&&fx[0].at>=14&&t<14.5&&Math.max(t,Math.min(12.5,fx[0].at-need(fx[0],prev)-1))>=11.5){const lt=Math.max(t,Math.min(12.5,fx[0].at-need(fx[0],prev)-1));if(lt-t>=.75)rows.push({brk:"Tempo livre · "+dur(Math.round((lt-t)*4)/4*60),free:1,t,leg:null});rows.push({brk:"Almoço",t:lt,leg:null});t=lt+1;lunch=true}
       while(fx.length)putFx(fx.shift());
       for(const it of lq){const tr=travel(prev,it);const arr=t+tr.m/60;if(arr+it.dur/60>d.e){late.push(it);continue}rows.push({it,t:arr,leg:tr,w:[]});t=arr+it.dur/60;prev=it}
       if(!lunch&&t>=12.5&&t<=15&&rows.length){rows.push({brk:"Almoço",t,leg:null});t+=1;lunch=true}
@@ -1327,8 +1329,12 @@ function render(){
 function stopHTML(r,d){
   if(r.brk)return `<div class="stop brk"><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b">${legHTML(r.leg)}<div class="n">${r.brk}</div>${r.free?`<div class="d">Dá para mais um lugar aqui. Adicionem-no em ➕ Adicionar.</div>`:""}</div></div>`;
   const it=r.it,c=it.c,id=esc(it.p.id);
-  return `<div class="stop${flashCls(it.p.id)}" data-anc="s:${id}"${flashVar(it.p.id)}><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b"${whoVar(it.p.by)}>${legHTML(r.leg)}<div class="n">${it.p.must?'<span class="star">★</span> ':""}<a href="${esc(gmURL(it))}" target="_blank" rel="noopener" title="Abrir no Google Maps">${esc(it.name)}</a> ${whoBadge(it.p.by)}</div><div class="d">${esc(AREAS[it.ar]?.n||"")}</div>${c?.hs?(d&&c.h&&!c.h[d.dow]?`<div class="d">Horário de ${esc(d.sh.toLowerCase())} não confirmado: vejam antes de ir</div>`:`<div class="d">${esc(c.hs)} <span style="opacity:.75">(${c.src})</span></div>`):""}${c?.id==="reichstag"?`<div class="remind">🪪 ${esc(REICH_TXT)} <span style="opacity:.75">(${REICH_SRC})</span></div>`:""}${c?.info?`<details><summary>Mais info</summary>${esc(c.info)}</details>`:""}${!c?.hs&&it.k!=="out"?`<div class="d">Horário não confirmado: vejam antes de ir</div>`:""}${r.fixed?`<div class="fixb">🔒 Já reservado: ${DAYS[+it.p.pin]?.sh.toLowerCase()||""} às ${fmt(it.at)}. O resto do dia arruma-se à volta.</div>`:c?.book?`<div class="w">Reservar antes: ${esc(c.book)}</div>`:""}${r.w.map(x=>`<div class="w">${x}</div>`).join("")}<div class="sctl"><button class="${it.p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!it.p.must}" aria-label="Imperdível" title="${it.p.must?"Imperdível (tocar para tirar)":"Marcar como imperdível"}">${it.p.must?"★":"☆"}</button><select data-act="move" data-id="${id}" aria-label="Mudar de dia ou saltar"><option value="">Mudar…</option>${DAYS.map((x,i)=>`<option value="${i}">Para ${x.sh.toLowerCase()}</option>`).join("")}<option value="any">Qualquer dia</option><option value="skip">Saltar (fica na lista)</option>${it.at!=null?`<option value="unfix">Tirar a hora marcada</option>`:`<option value="fix">Já temos hora marcada…</option>`}<option value="del">Retirar da lista</option></select><select data-act="dur" data-id="${id}" aria-label="Tempo neste lugar"><option value="">⏱ ${dur(it.dur)}</option>${durOpts(it).filter(m=>m!==it.dur).map(m=>`<option value="${m}">Ficar ${dur(m)}</option>`).join("")}${it.ud?`<option value="0">Tempo sugerido</option>`:""}</select></div></div></div>`;
+  return `<div class="stop${flashCls(it.p.id)}" data-anc="s:${id}"${flashVar(it.p.id)}><div class="t">${fmt(r.t)}</div><div class="rail"></div><div class="b"${whoVar(it.p.by)}>${legHTML(r.leg)}<div class="n">${it.p.must?'<span class="star">★</span> ':""}<a href="${esc(gmURL(it))}" target="_blank" rel="noopener" title="Abrir no Google Maps">${esc(it.name)}</a> ${whoBadge(it.p.by)}</div><div class="d">${esc(AREAS[it.ar]?.n||"")}</div>${c?.hs?(d&&c.h&&!c.h[d.dow]?`<div class="d">Horário de ${esc(d.sh.toLowerCase())} não confirmado: vejam antes de ir</div>`:`<div class="d">${esc(c.hs)} <span style="opacity:.75">(${c.src})</span></div>`):""}${c?.id==="reichstag"?`<div class="remind">🪪 ${esc(REICH_TXT)} <span style="opacity:.75">(${REICH_SRC})</span></div>`:""}${c?.info?`<details><summary>Mais info</summary>${esc(c.info)}</details>`:""}${!c?.hs&&it.k!=="out"?`<div class="d">Horário não confirmado: vejam antes de ir</div>`:""}${r.fixed&&it.p.ut?`<div class="fixb ut">🕐 Começa às ${fmt(it.at)}, hora escolhida por vocês. O resto do dia arruma-se à volta.</div>`:r.fixed?`<div class="fixb">🔒 Já reservado: ${DAYS[+it.p.pin]?.sh.toLowerCase()||""} às ${fmt(it.at)}. O resto do dia arruma-se à volta.</div>`:c?.book?`<div class="w">Reservar antes: ${esc(c.book)}</div>`:""}${r.w.map(x=>`<div class="w">${x}</div>`).join("")}<div class="sctl"><button class="${it.p.must?"on":"ghost"}" data-act="must" data-id="${id}" aria-pressed="${!!it.p.must}" aria-label="Imperdível" title="${it.p.must?"Imperdível (tocar para tirar)":"Marcar como imperdível"}">${it.p.must?"★":"☆"}</button><select data-act="move" data-id="${id}" aria-label="Mudar de dia ou saltar"><option value="">Mudar…</option>${DAYS.map((x,i)=>`<option value="${i}">Para ${x.sh.toLowerCase()}</option>`).join("")}<option value="any">Qualquer dia</option><option value="skip">Saltar (fica na lista)</option>${it.at!=null&&!it.p.ut?`<option value="unfix">Tirar a hora marcada</option>`:`<option value="fix">Já temos hora marcada…</option>`}<option value="del">Retirar da lista</option></select>${timeSel(r,d)}<select data-act="dur" data-id="${id}" aria-label="Tempo neste lugar"><option value="">⏱ ${dur(it.dur)}</option>${durOpts(it).filter(m=>m!==it.dur).map(m=>`<option value="${m}">Ficar ${dur(m)}</option>`).join("")}${it.ud?`<option value="0">Tempo sugerido</option>`:""}</select></div></div></div>`;
 }
+/* start time: 15-min steps inside the day (and inside verified opening hours); bookings (at without ut) stay locked */
+function timeOpts(it,d){if(!d)return[];let a=d.dow===5?d.s:8,b=d.e-it.dur/60;const h=it.c?.h?.[d.dow];if(h){a=Math.max(a,h[0]);b=Math.min(b,h[1])}if(it.c?.eve)a=Math.max(a,16);a=Math.ceil(a*4-1e-6)/4;const o=[];for(let t=a;t<=b+1e-6;t+=.25)o.push(t);return o}
+function timeSel(r,d){const it=r.it;if(r.fixed&&!it.p.ut)return "";const di=DAYS.findIndex(x=>x.dow===d?.dow);if(di<0)return "";const id=esc(it.p.id);
+  return `<select data-act="time" data-id="${id}" data-day="${di}" aria-label="Mudar a hora de começar"><option value="">🕐 ${fmt(r.t)}</option>${timeOpts(it,d).filter(t=>Math.abs(t-r.t)>.01).map(t=>`<option value="${t}">Começar às ${fmt(t)}</option>`).join("")}${it.p.ut?`<option value="auto">Hora automática</option>`:""}</select>`}
 /* visit length: 15-min steps, up to ~2.5x the suggested time (at least 4 h for big sites, max 6 h) */
 function durOpts(it){const base=it.c?.dur||it.dur||60;let mx=Math.ceil(base*2.5/15)*15;mx=Math.max(mx,base>=90?240:base>=45?180:90,Math.ceil((it.dur||0)/15)*15);mx=Math.min(mx,360);const o=[];for(let m=15;m<=mx;m+=15)o.push(m);return o}
 let GMSEL=null,GMSIG="",GMD={};const GM_LIVE=!/claudeusercontent\.com$/.test(location.hostname);/* the Claude viewer blocks Google Maps frames */
@@ -1385,13 +1391,16 @@ $("list").addEventListener("click",e=>{const b=e.target.closest("button[data-act
   if(b.dataset.act==="unskip")patch(p.id,{skip:false});
   if(b.dataset.act==="del")removeP(p.id);});
 $("days").addEventListener("click",e=>{const b=e.target.closest("button[data-act=must]");if(!b)return;const p=places.find(x=>x.id===b.dataset.id);if(p)patch(p.id,{must:!p.must})});
-$("days").addEventListener("change",e=>{const q=e.target.closest("select[data-act=dur]");if(q&&q.value){const id=q.dataset.id,old=places.find(x=>x.id===id),ob=old?.dur||0,v=+q.value;q.value="";patch(id,{dur:v});setTimeout(()=>toast(v?`Agora ${dur(v)} em ${info(old).name}`:`${info(old).name}: tempo sugerido`,"Desfazer",()=>patch(id,{dur:ob})),50);return}
+$("days").addEventListener("change",e=>{const ts=e.target.closest("select[data-act=time]");if(ts){if(!ts.value)return;const id=ts.dataset.id,v=ts.value,old=places.find(x=>x.id===id);ts.value="";if(!old)return;const nm=info(old).name,back={pin:old.pin??"",at:old.at??"",ut:old.ut||"",skip:!!old.skip};
+    if(v==="auto"){patch(id,{at:"",ut:""});setTimeout(()=>toast(`${nm}: volta à hora automática`,"Desfazer",()=>patch(id,back)),50);return}
+    patch(id,{pin:ts.dataset.day,at:String(+v),ut:1,skip:false});setTimeout(()=>toast(`${nm}: começa às ${fmt(+v)}`,"Desfazer",()=>patch(id,back)),50);return}
+  const q=e.target.closest("select[data-act=dur]");if(q&&q.value){const id=q.dataset.id,old=places.find(x=>x.id===id),ob=old?.dur||0,v=+q.value;q.value="";patch(id,{dur:v});setTimeout(()=>toast(v?`Agora ${dur(v)} em ${info(old).name}`:`${info(old).name}: tempo sugerido`,"Desfazer",()=>patch(id,{dur:ob})),50);return}
   const s=e.target.closest("select[data-act=move]");if(!s||!s.value)return;const v=s.value,id=s.dataset.id,nm=info(places.find(x=>x.id===id)||{}).name;s.value="";
   if(v==="del"){removeP(id);return}
-  const old=places.find(x=>x.id===id);const back={pin:old?.pin??"",skip:!!old?.skip,at:old?.at??""};
+  const old=places.find(x=>x.id===id);const back={pin:old?.pin??"",skip:!!old?.skip,at:old?.at??"",ut:old?.ut||""};
   if(v==="fix"){openFix(id);return}
-  if(v==="unfix"){patch(id,{at:""});setTimeout(()=>toast(`${nm}: hora marcada tirada`,"Desfazer",()=>patch(id,back)),50);return}
-  patch(id,v==="skip"?{skip:true,at:""}:{pin:v==="any"?"":v,skip:false,at:""});
+  if(v==="unfix"){patch(id,{at:"",ut:""});setTimeout(()=>toast(`${nm}: hora marcada tirada`,"Desfazer",()=>patch(id,back)),50);return}
+  patch(id,v==="skip"?{skip:true,at:"",ut:""}:{pin:v==="any"?"":v,skip:false,at:"",ut:""});
   setTimeout(()=>toast(v==="skip"?`${nm} saltado`:v==="any"?`${nm} pode ir para qualquer dia`:`${nm} passou para ${DAYS[+v].sh.toLowerCase()}`,"Desfazer",()=>patch(id,back)),50)});
 $("list").addEventListener("change",e=>{const s=e.target.closest("select[data-act]");if(!s)return;patch(s.dataset.id,{[s.dataset.act]:s.value})});
 
@@ -1403,9 +1412,9 @@ let fixBack="";const backTo=()=>{const e=fixBack&&document.querySelector(`[data-
 $("fixCancel").onclick=()=>{$("fixSheet").hidden=true;backTo()};
 $("fixOk").onclick=()=>{const el=$("fixSheet"),id=el.dataset.id,m=/^(\d{1,2})[:h.]?(\d{2})?$/.exec($("fixTime").value.trim());if(!m){toast("Escreve a hora, por exemplo 17:45");return}
   const at=+m[1]+(+(m[2]||0))/60,d=$("fixDay").value;if(at<6||at>23.5){toast("Hora fora do dia");return}
-  const old=places.find(x=>x.id===id),back={pin:old?.pin??"",at:old?.at??"",skip:!!old?.skip};el.hidden=true;setTimeout(backTo,120);
-  patch(id,{pin:d,at:String(at),skip:false});setTimeout(()=>toast(`${info(old).name}: ${DAYS[+d].sh.toLowerCase()} às ${fmt(at)}`,"Desfazer",()=>patch(id,back)),50)};
-const keepFx=p=>p.at!=null&&p.at!==""&&p.pin!==""&&p.pin!=null;
+  const old=places.find(x=>x.id===id),back={pin:old?.pin??"",at:old?.at??"",ut:old?.ut||"",skip:!!old?.skip};el.hidden=true;setTimeout(backTo,120);
+  patch(id,{pin:d,at:String(at),ut:"",skip:false});setTimeout(()=>toast(`${info(old).name}: ${DAYS[+d].sh.toLowerCase()} às ${fmt(at)}`,"Desfazer",()=>patch(id,back)),50)};
+const keepFx=p=>p.at!=null&&p.at!==""&&p.pin!==""&&p.pin!=null&&!p.ut;
 let clearArm=0;
 // confirmação no sítio (sem janelas por cima); o "Sim" só fica ativo passados 2 s, para um toque duplo nunca apagar nada
 function confirmBox(anchor,text,yes,fn){document.getElementById("cfmBox")?.remove();const d=document.createElement("div");d.id="cfmBox";d.className="box";d.style.cssText="margin:10px 0;border:2px solid #b3261e;flex-basis:100%";

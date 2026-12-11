@@ -837,6 +837,12 @@ $("resetP").onclick=()=>{const oldP=PREF,oldOV=structuredClone(OV);STICK={};
 let STICK={};try{STICK=JSON.parse(localStorage.getItem("bp-stick")||"{}")||{}}catch(e){STICK={}}
 const stickKey=()=>[PREF.pace,PREF.seed||0,JSON.stringify(PREF.cat||{})].join("~");
 let BAL=.4;
+/* auto-update (GitHub copy): when a newer page is published, reload once it's safe (page visible, nothing being typed) */
+const BUILD="v58";
+(function(){if(/claudeusercontent\.com$/.test(location.hostname)||!/^https?:$/.test(location.protocol))return;let busy=false;
+  const chk=async()=>{if(busy||document.hidden)return;busy=true;try{const r=await fetch("./?b="+Date.now(),{cache:"no-store"});const t=await r.text();const m=/const BUILD="([^"]+)"/.exec(t);
+    if(m&&m[1]!==BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value){busy=false;return}location.reload()}}catch(e){}busy=false};
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(chk,500)});setInterval(chk,4*60*1000);setTimeout(chk,8000)})();
 /* places seen in the same visit: visiting one counts as visiting the other */
 const SAMEV={mauermuseum:["checkpoint"],checkpoint:["mauermuseum"]};
 function plan(opt){opt=opt||{};

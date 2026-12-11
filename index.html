@@ -1444,7 +1444,7 @@ $("days").addEventListener("change",e=>{const ts=e.target.closest("select[data-a
   if(v==="del"){removeP(id);return}
   const old=places.find(x=>x.id===id);const back={pin:old?.pin??"",skip:!!old?.skip,at:old?.at??"",ut:old?.ut||""};
   if(v==="fix"){openFix(id);return}
-  if(v==="done"){const dd=(s.closest("[data-anc^='d:']")?.dataset.anc||"").slice(2);confirmBox($("days"),`Marcar ${nm} como já visitado? Não dá para desfazer.`,"Sim, já visitámos",()=>{patch(id,{done:1,dd,dt:Date.now()});setTimeout(()=>toast(`✓ ${nm}: visitado.`),50)});return}
+  if(v==="done"){const td=DAYDATE.indexOf(nowB().date),dd=td>=0?String(td):(s.closest("[data-anc^='d:']")?.dataset.anc||"").slice(2),y0=scrollY;confirmBox($("days"),`Marcar ${nm} como já visitado? Não dá para desfazer.`,"Sim, já visitámos",()=>{patch(id,{done:1,dd,dt:Date.now()});setTimeout(()=>toast(`✓ ${nm}: visitado.`),50)},()=>setTimeout(()=>{try{scrollTo(0,y0)}catch(e){}},80));return}
   if(v==="unfix"){patch(id,{at:"",ut:""});setTimeout(()=>toast(`${nm}: hora marcada tirada`,"Desfazer",()=>patch(id,back)),50);return}
   patch(id,v==="skip"?{skip:true,at:"",ut:""}:{pin:v==="any"?"":v,skip:false,at:"",ut:""});
   setTimeout(()=>toast(v==="skip"?`${nm} saltado`:v==="any"?`${nm} pode ir para qualquer dia`:`${nm} passou para ${DAYS[+v].sh.toLowerCase()}`,"Desfazer",()=>patch(id,back)),50)});
@@ -1463,11 +1463,11 @@ $("fixOk").onclick=()=>{const el=$("fixSheet"),id=el.dataset.id,m=/^(\d{1,2})[:h
 const keepFx=p=>p.at!=null&&p.at!==""&&p.pin!==""&&p.pin!=null&&!p.ut;
 let clearArm=0;
 // confirmação no sítio (sem janelas por cima); o "Sim" só fica ativo passados 2 s, para um toque duplo nunca apagar nada
-function confirmBox(anchor,text,yes,fn){document.getElementById("cfmBox")?.remove();const d=document.createElement("div");d.id="cfmBox";d.className="box";d.style.cssText="margin:10px 0;border:2px solid #b3261e;flex-basis:100%";
+function confirmBox(anchor,text,yes,fn,after){document.getElementById("cfmBox")?.remove();const d=document.createElement("div");d.id="cfmBox";d.className="box";d.style.cssText="margin:10px 0;border:2px solid #b3261e;flex-basis:100%";
   d.innerHTML=`<p style="margin:0 0 10px"><b>${esc(text)}</b></p><div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="ghost" data-cfm="no" style="flex:1 1 120px">Cancelar</button><button type="button" class="danger" data-cfm="yes" disabled style="flex:1 1 160px">${esc(yes)} (2)</button></div>`;
   anchor.insertAdjacentElement("afterend",d);try{d.scrollIntoView({block:"center",behavior:"smooth"})}catch(e){}
   const y=d.querySelector('[data-cfm="yes"]');let n=2;const tk=setInterval(()=>{n--;if(n<=0){clearInterval(tk);y.disabled=false;y.textContent=yes}else y.textContent=`${yes} (${n})`},1000);
-  d.addEventListener("click",e=>{const b=e.target.closest("[data-cfm]");if(!b||b.disabled)return;clearInterval(tk);d.remove();if(b.dataset.cfm==="yes")fn()})}
+  d.addEventListener("click",e=>{const b=e.target.closest("[data-cfm]");if(!b||b.disabled)return;clearInterval(tk);d.remove();if(b.dataset.cfm==="yes")fn();if(after)after()})}
 document.querySelectorAll("[data-clear]").forEach(b=>b.addEventListener("click",()=>{
   const gone=places.filter(p=>!keepFx(p));
   if(!gone.length){toast("A lista já está vazia"+(places.length?" (fica só a visita com hora marcada)":""));return}

@@ -1429,7 +1429,7 @@ function renderList(){
 $("list").addEventListener("click",e=>{const b=e.target.closest("button[data-act]");if(!b)return;const p=places.find(x=>x.id===b.dataset.id);if(!p)return;
   if(b.dataset.act==="must")patch(p.id,{must:!p.must});
   if(b.dataset.act==="unskip")patch(p.id,{skip:false});
-  if(b.dataset.act==="undone")patch(p.id,{done:""});
+  if(b.dataset.act==="undone"){patch(p.id,{done:""});const nm=info(p).name;setTimeout(()=>toast(`${nm} voltou ao plano`,"Desfazer",()=>patch(p.id,{done:1})),50)}
   if(b.dataset.act==="del")removeP(p.id);});
 $("days").addEventListener("click",e=>{const b=e.target.closest("button[data-act=must]");if(!b)return;const p=places.find(x=>x.id===b.dataset.id);if(p)patch(p.id,{must:!p.must})});
 $("days").addEventListener("change",e=>{const ts=e.target.closest("select[data-act=time]");if(ts){if(!ts.value)return;const id=ts.dataset.id,v=ts.value,old=places.find(x=>x.id===id);ts.value="";if(!old)return;const nm=info(old).name,back={pin:old.pin??"",at:old.at??"",ut:old.ut||"",skip:!!old.skip};

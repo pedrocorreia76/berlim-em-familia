@@ -126,6 +126,7 @@ button.danger.arm{background:var(--warn);color:#fff}
 .leg a{color:inherit}
 .sug{margin-top:26px}.sug h3{margin:0 0 4px}.sgi{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.sgi:first-of-type{border-top:0}.sgi .tx{flex:1 1 220px}.sgi .tx b{display:block;line-height:1.3}.sgi .tx span{font-size:13px;color:var(--mut)}.sgi .bt{display:flex;gap:6px}.sgi button{min-height:38px}
 .como{margin-top:18px}.como h3{margin:0 0 6px}.como details{border-top:1px solid var(--line);padding:8px 0}.como summary{font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center}.como ol,.como ul{margin:6px 0 4px;padding-left:22px}.como li{margin:5px 0}.como .src{font-size:12.5px;color:var(--mut)}
+.stop.vis{opacity:.62}.stop.vis .t{color:#2e7d32}.stop.vis .vd{font-weight:700;color:#2e7d32}.stop.vis button{margin-left:6px;min-height:30px}
 .sachtip{border-left:6px solid var(--yel);background:var(--card);border-radius:0 8px 8px 0;padding:10px 14px;margin:8px 0 6px}.sachtip p{margin:4px 0}.sachtip .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sachtip button{min-height:38px}
 .tix{margin-top:26px}.tix h3{margin:0 0 6px}.tix .rec{border-left:6px solid var(--yel);padding:10px 14px;background:var(--card);border-radius:0 8px 8px 0;margin:12px 0}.tix .rec b.big{font-size:20px}.tix ul{margin:6px 0 0;padding-left:20px}.tix li{margin:4px 0}.tix table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}.tix td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}.tix td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.tix tr.best td{font-weight:700}.grp{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:8px 0}.grp label{font-size:14px;display:flex;gap:8px;align-items:center}.grp select{min-height:38px}
 .over{margin-top:22px;border-left:6px solid var(--warn);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0}
@@ -843,9 +844,10 @@ function plan(opt){opt=opt||{};
   const needArea=items.filter(it=>it.lat==null);
   const ok=items.filter(it=>it.lat!=null);
   /* during the trip the plan starts from the current Berlin time; days already over are empty */
+  const DN=[[],[],[]];places.filter(p=>p.done).forEach(p=>{const k=p.dd!=null&&p.dd!==""?+p.dd:p.pin!==""&&p.pin!=null?+p.pin:-1;if(DN[k])DN[k].push(p)});DN.forEach(a=>a.sort((x,y)=>(+x.dt||0)-(+y.dt||0)));
   const NW=nowB(),ND=["2026-12-11","2026-12-12","2026-12-13"].indexOf(NW.date);
   const day=DAYS.map((d0,k)=>{const e=d0.e+PC.e;let s=d0.s,past=false,now=false;if(ND>=0&&k<ND){s=e;past=true}else if(k===ND&&NW.h>d0.s-.01){s=Math.min(e,Math.ceil(NW.h*4)/4);now=true}
-    return{...d0,s,e,past,now,its:[],cap:past?-1e4:(e-s)*60-(now?(s<13.5?90:30):d0.dow===5?90:150)}});
+    return{...d0,s,e,past,now,done:DN[k],its:[],cap:past?-1e4:(e-s)*60-(now?(s<13.5?90:30):d0.dow===5?90:150)}});
   const load=it=>it.dur+12+(km(HOTEL,it)>12?travel(HOTEL,it).m:0);
   const put=(it,d)=>{d.its.push(it);d.cap-=load(it)};
   ok.filter(it=>it.p.pin!==""&&it.p.pin!=null).forEach(it=>put(it,day[+it.p.pin]||day[0]));
@@ -886,6 +888,7 @@ function plan(opt){opt=opt||{};
     const lunchFood=i=>i.k==="food"&&!i.c?.dinner&&d.dow!==5;
     const ev=i=>i.k==="mkt"||i.c?.eve||(i.k==="food"&&!lunchFood(i));
     const nn=(arr,start)=>{const out=[];let cur=start;const left=[...arr];while(left.length){left.sort((a,b)=>km(cur,a)-km(cur,b));cur=left.shift();out.push(cur)}return out};
+    const here0=d.now&&d.done?.length?info(d.done.at(-1)):null;const start0=here0&&here0.lat!=null?here0:HOTEL;
     const all=[...d.its];
     const lunchQ=all.filter(lunchFood);
     const dayItems=all.filter(i=>!ev(i)&&!lunchFood(i));
@@ -895,7 +898,7 @@ function plan(opt){opt=opt||{};
     const eves=all.filter(i=>i.c?.eve);
     const buddy=i=>!i.c?.eve&&i.k==="out"&&eves.some(e=>km(e,i)<.5);
     const near=dayItems.filter(i=>!farI.includes(i)&&!buddy(i));
-    let seq=nn(farI,HOTEL);
+    let seq=nn(farI,start0);
     seq=seq.concat(nn(near.filter(lit),seq.at(-1)||HOTEL));
     const early=i=>{const x=i.c?.h?.[d.dow];return x&&x[1]<=17.5};
     seq=seq.concat(nn(near.filter(i=>!lit(i)&&early(i)),seq.at(-1)||HOTEL));
@@ -903,7 +906,7 @@ function plan(opt){opt=opt||{};
     const evs=all.filter(ev).sort((a,b)=>(a.c?.dinner?1:0)-(b.c?.dinner?1:0)||(b.c?.eve?1:0)-(a.c?.eve?1:0));
     seq=seq.concat(nn(dayItems.filter(buddy),seq.at(-1)||HOTEL)).concat(evs.filter(i=>i.c?.eve&&!i.c?.dinner)).concat(nn(evs.filter(i=>!i.c?.dinner&&!i.c?.eve),seq.at(-1)||HOTEL)).concat(evs.filter(i=>i.c?.dinner));
     let t,rows,lunch,dinner;
-    const sim=list=>{t=d.s;rows=[];lunch=d.dow===5;dinner=false;let prev=HOTEL;const late=[];
+    const sim=list=>{t=d.s;rows=[];lunch=d.dow===5;dinner=false;let prev=start0;const late=[];
       const lq=lunchQ.filter(i=>list.includes(i));list=list.filter(i=>!lq.includes(i));
       const fx=list.filter(i=>i.at!=null).sort((a,b)=>a.at-b.at);list=list.filter(i=>!fx.includes(i));
       const pre=new Map();fx.forEach(f=>{const b=list.filter(i=>i.k==="out"&&!lunchFood(i)&&!ev(i)&&km(i,f)<.4&&![...pre.values()].flat().includes(i));if(b.length){pre.set(f,b.sort((x,y)=>km(y,f)-km(x,f)));list=list.filter(i=>!b.includes(i))}});
@@ -1402,15 +1405,16 @@ function renderGm(){const el=$("gmBox");if(!el)return;const ds=P.day.map((d,i)=>
   el.innerHTML=(GM_LIVE?"":`<div class="gmh">🗺️ O plano no Google Maps</div><p class="gmcap">O mapa ao vivo de cada dia aparece na <a href="https://pedrocorreia76.github.io/berlim-em-familia/" target="_blank" rel="noopener">versão sem conta</a> (esta página não deixa mostrar o Google Maps cá dentro). Aqui, toquem num dia para o abrir no Google Maps.</p>`)+(GM_LIVE?`<div class="gmh">🗺️ O plano no Google Maps</div><div class="gmtabs" role="group" aria-label="Escolher o mapa">${TB.map(t=>`<button type="button" class="gmtab" data-gm="${t.key}" style="--c:var(${t.x.d.c})" aria-pressed="${t.key===GMSEL}">${esc(t.lab)}</button>`).join("")}</div><div class="gmframe"><iframe id="gmMap" title="Mapa do dia no Google Maps" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="${esc(sel.u)}" tabindex="-1"></iframe><a class="gmopen" id="gmOpen" href="#" target="_blank" rel="noopener"><span>Tocar para abrir no Google Maps</span></a></div><p class="gmcap" id="gmCap"></p><div class="gmh" style="font-size:15px">Abrir no Google Maps para navegar</div>`:"")+`<div class="gmbtns">${TB.map(t=>t.parts.map((p,k)=>`<a class="gmday" style="--c:var(${t.x.d.c})" href="${esc(p.u)}" target="_blank" rel="noopener"><b>${esc(t.lab)}${t.parts.length>1?` · parte ${k+1}`:""}</b><span>${t.m.one?"1 lugar":pl(p.n,"lugar","lugares")}${t.m.far?", ida desde "+(t.m.from==="hotel"?"o hotel":esc(t.m.from)):k===0&&t.m.fromHotel?", a sair do hotel":", continua"}</span></a>`).join("")).join("")}</div><p class="hint" style="margin:6px 0 0">Os mesmos grupos do mapa, pela ordem do plano. Grupos com muitos lugares vêm em partes (no telemóvel o Google Maps só mostra poucas paragens de cada vez); cada parte começa onde a anterior acabou.</p>`;
   if(!el.dataset.gmOn){el.dataset.gmOn=1;el.addEventListener("click",e=>{const b=e.target.closest(".gmtab");if(b)gmShow(b.dataset.gm)})}
   if(GM_LIVE)gmShow(GMSEL)}
+const visHTML=p=>`<div class="stop vis"><div class="t">✓</div><div class="rail"></div><div class="b"><div class="n">${esc(info(p).name)}</div><div class="d"><span class="vd">✓ Já visitado</span><button type="button" class="ghost small" data-act="undone" data-id="${esc(p.id)}">Desfazer</button></div></div></div>`;
 function renderDays(){renderGm();
   if(!places.length){$("days").innerHTML=`<div class="empty" style="grid-column:1/-1"><b style="color:var(--ink)">O plano aparece aqui assim que adicionarem lugares.</b><br>Escreve um lugar em ➕ Adicionar (mais abaixo), cola a lista do Google Maps, ou toca nas ideias.</div>`;$("over").innerHTML="";return}
   const td=DAYDATE.indexOf(nowB().date),trip=nowB().date==="2026-12-14"?3:td;
-  $("days").innerHTML=P.day.map(d=>{const n=d.rows.filter(r=>r.it).length;const di=P.day.indexOf(d);if(trip>di&&di>=0&&trip>=0)return `<details class="past" style="--c:var(${d.c})"><summary>${esc(d.n)} · já passou (${pl(n,"paragem","paragens")})</summary>${d.rows.map(r=>stopHTML(r,d)).join("")}</details>`;return `<div class="day" style="--c:var(${d.c})" data-anc="d:${P.day.indexOf(d)}"><h3>${esc(d.n)}</h3>${wxLine(d.dow)?`<div class="wx">${wxLine(d.dow)}</div>`:""}<div class="meta">${d.past?"Este dia já passou":d.now?`Plano a partir de agora (${fmt(d.s)})`:d.dow===5?"Check-in 14:00, saída 14:30":"Saída 09:30"} · ${n?pl(n,"paragem","paragens"):"ainda sem paragens"}</div>${n?`<a class="gm" style="margin:-4px 0 14px" href="${esc(gmRoute(d))}" target="_blank" rel="noopener">${PIN}Ver o percurso do dia no Google Maps</a>`:""}${d.rows.length?d.rows.map(r=>stopHTML(r,d)).join(""):`<div class="empty">Ainda nada. Mais lugares na lista enchem este dia.</div>`}</div>`}).join("");
+  $("days").innerHTML=P.day.map(d=>{const n=d.rows.filter(r=>r.it).length;const di=P.day.indexOf(d);if(trip>di&&di>=0&&trip>=0)return `<details class="past" style="--c:var(${d.c})"><summary>${esc(d.n)} · já passou (${pl(n,"paragem","paragens")})</summary>${(d.done||[]).map(visHTML).join("")}${d.rows.map(r=>stopHTML(r,d)).join("")}</details>`;return `<div class="day" style="--c:var(${d.c})" data-anc="d:${P.day.indexOf(d)}"><h3>${esc(d.n)}</h3>${wxLine(d.dow)?`<div class="wx">${wxLine(d.dow)}</div>`:""}<div class="meta">${d.past?"Este dia já passou":d.now?`Plano a partir de agora (${fmt(d.s)})`:d.dow===5?"Check-in 14:00, saída 14:30":"Saída 09:30"} · ${n?pl(n,"paragem","paragens"):"ainda sem paragens"}</div>${n?`<a class="gm" style="margin:-4px 0 14px" href="${esc(gmRoute(d))}" target="_blank" rel="noopener">${PIN}Ver o percurso do dia no Google Maps</a>`:""}${(d.done||[]).map(visHTML).join("")}${d.rows.length?d.rows.map(r=>stopHTML(r,d)).join(""):d.done?.length?"":`<div class="empty">Ainda nada. Mais lugares na lista enchem este dia.</div>`}</div>`}).join("");
   const o=[];
   if(P.over.length)o.push(`<div class="over"><b>Não couberam (${P.over.length}):</b> ${P.over.map(i=>esc(i.name)).join(", ")}. Marquem como imperdível o que querem mesmo, escolham o ritmo "Intenso", ou mudem algo de dia.</div>`);
   if(P.needArea.length)o.push(`<div class="over"><b>Falta escolher a zona (${P.needArea.length}):</b> ${P.needArea.map(i=>esc(i.name)).join(", ")}. Escolham onde fica na lista em baixo e entra no plano.</div>`);
   if(P.skipped.length)o.push(`<div class="over"><b>Saltados (${P.skipped.length}):</b> ${P.skipped.map(i=>esc(i.name)).join(", ")}. Voltam com "Repor" ou na lista.</div>`);
-  {const dn=places.filter(p=>p.done);if(dn.length)o.push(`<div class="over"><b>✓ Já visitados (${dn.length}):</b> ${dn.map(p=>esc(info(p).name)).join(", ")}. Saem do plano; para voltar, toquem em "Visitado" na lista.</div>`)}
+  {const dn=places.filter(p=>p.done&&!(p.dd!=null&&p.dd!==""&&DAYS[+p.dd])&&!(p.pin!==""&&p.pin!=null));if(dn.length)o.push(`<div class="over"><b>✓ Já visitados (${dn.length}):</b> ${dn.map(p=>esc(info(p).name)).join(", ")}. Saem do plano; para voltar, toquem em "Visitado" na lista.</div>`)}
   const shut=places.filter(p=>byId[p.cat]?.shut);
   if(shut.length)o.push(`<div class="over"><b>Fechado:</b> ${shut.map(p=>esc(byId[p.cat].n)+" ("+esc(byId[p.cat].shut)+")").join(", ")}.</div>`);
   $("over").innerHTML=o.join("");
@@ -1431,7 +1435,7 @@ $("list").addEventListener("click",e=>{const b=e.target.closest("button[data-act
   if(b.dataset.act==="unskip")patch(p.id,{skip:false});
   if(b.dataset.act==="undone"){patch(p.id,{done:""});const nm=info(p).name;setTimeout(()=>toast(`${nm} voltou ao plano`,"Desfazer",()=>patch(p.id,{done:1})),50)}
   if(b.dataset.act==="del")removeP(p.id);});
-$("days").addEventListener("click",e=>{const b=e.target.closest("button[data-act=must]");if(!b)return;const p=places.find(x=>x.id===b.dataset.id);if(p)patch(p.id,{must:!p.must})});
+$("days").addEventListener("click",e=>{const u=e.target.closest("button[data-act=undone]");if(u){const p=places.find(x=>x.id===u.dataset.id);if(!p)return;const back={done:p.done,dd:p.dd??"",dt:p.dt??""};patch(p.id,{done:"",dd:""});setTimeout(()=>toast(`${info(p).name} voltou ao plano`,"Desfazer",()=>patch(p.id,back)),50);return}const b=e.target.closest("button[data-act=must]");if(!b)return;const p=places.find(x=>x.id===b.dataset.id);if(p)patch(p.id,{must:!p.must})});
 $("days").addEventListener("change",e=>{const ts=e.target.closest("select[data-act=time]");if(ts){if(!ts.value)return;const id=ts.dataset.id,v=ts.value,old=places.find(x=>x.id===id);ts.value="";if(!old)return;const nm=info(old).name,back={pin:old.pin??"",at:old.at??"",ut:old.ut||"",skip:!!old.skip};
     if(v==="auto"){patch(id,{at:"",ut:""});setTimeout(()=>toast(`${nm}: volta à hora automática`,"Desfazer",()=>patch(id,back)),50);return}
     patch(id,{pin:ts.dataset.day,at:String(+v),ut:1,skip:false});setTimeout(()=>toast(`${nm}: começa às ${fmt(+v)}`,"Desfazer",()=>patch(id,back)),50);return}
@@ -1440,7 +1444,7 @@ $("days").addEventListener("change",e=>{const ts=e.target.closest("select[data-a
   if(v==="del"){removeP(id);return}
   const old=places.find(x=>x.id===id);const back={pin:old?.pin??"",skip:!!old?.skip,at:old?.at??"",ut:old?.ut||""};
   if(v==="fix"){openFix(id);return}
-  if(v==="done"){patch(id,{done:1});setTimeout(()=>toast(`✓ ${nm}: visitado. O plano refez-se sem ele.`,"Desfazer",()=>patch(id,{done:""})),50);return}
+  if(v==="done"){const dd=(s.closest("[data-anc^='d:']")?.dataset.anc||"").slice(2);patch(id,{done:1,dd,dt:Date.now()});setTimeout(()=>toast(`✓ ${nm}: visitado. Fica no dia como já visitado.`,"Desfazer",()=>patch(id,{done:"",dd:""})),50);return}
   if(v==="unfix"){patch(id,{at:"",ut:""});setTimeout(()=>toast(`${nm}: hora marcada tirada`,"Desfazer",()=>patch(id,back)),50);return}
   patch(id,v==="skip"?{skip:true,at:"",ut:""}:{pin:v==="any"?"":v,skip:false,at:"",ut:""});
   setTimeout(()=>toast(v==="skip"?`${nm} saltado`:v==="any"?`${nm} pode ir para qualquer dia`:`${nm} passou para ${DAYS[+v].sh.toLowerCase()}`,"Desfazer",()=>patch(id,back)),50)});

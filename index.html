@@ -1444,7 +1444,7 @@ $("days").addEventListener("change",e=>{const ts=e.target.closest("select[data-a
   if(v==="del"){removeP(id);return}
   const old=places.find(x=>x.id===id);const back={pin:old?.pin??"",skip:!!old?.skip,at:old?.at??"",ut:old?.ut||""};
   if(v==="fix"){openFix(id);return}
-  if(v==="done"){const dd=(s.closest("[data-anc^='d:']")?.dataset.anc||"").slice(2);patch(id,{done:1,dd,dt:Date.now()});setTimeout(()=>toast(`✓ ${nm}: visitado.`),50);return}
+  if(v==="done"){const dd=(s.closest("[data-anc^='d:']")?.dataset.anc||"").slice(2);confirmBox($("days"),`Marcar ${nm} como já visitado? Não dá para desfazer.`,"Sim, já visitámos",()=>{patch(id,{done:1,dd,dt:Date.now()});setTimeout(()=>toast(`✓ ${nm}: visitado.`),50)});return}
   if(v==="unfix"){patch(id,{at:"",ut:""});setTimeout(()=>toast(`${nm}: hora marcada tirada`,"Desfazer",()=>patch(id,back)),50);return}
   patch(id,v==="skip"?{skip:true,at:"",ut:""}:{pin:v==="any"?"":v,skip:false,at:"",ut:""});
   setTimeout(()=>toast(v==="skip"?`${nm} saltado`:v==="any"?`${nm} pode ir para qualquer dia`:`${nm} passou para ${DAYS[+v].sh.toLowerCase()}`,"Desfazer",()=>patch(id,back)),50)});

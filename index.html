@@ -2,7 +2,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<style>#rndOpen,#rndOpen2,#fillPlan,#fillPlan2,#shuffle,#shuffle2{display:none!important}
+<style>#rndOpen,#rndOpen2,#fillPlan,#fillPlan2,#shuffle,#shuffle2,#shufHint{display:none!important}
 
 /* VOICE everyday, a family trip
    IDEA the BVG transit map: each day is a coloured line, each place a station
@@ -128,6 +128,8 @@ button.danger.arm{background:var(--warn);color:#fff}
 .sug{margin-top:26px}.sug h3{margin:0 0 4px}.sgi{border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}.sgi:first-of-type{border-top:0}.sgi .tx{flex:1 1 220px}.sgi .tx b{display:block;line-height:1.3}.sgi .tx span{font-size:13px;color:var(--mut)}.sgi .bt{display:flex;gap:6px}.sgi button{min-height:38px}
 .como{margin-top:18px}.como h3{margin:0 0 6px}.como details{border-top:1px solid var(--line);padding:8px 0}.como summary{font-weight:700;cursor:pointer;min-height:32px;display:flex;align-items:center}.como ol,.como ul{margin:6px 0 4px;padding-left:22px}.como li{margin:5px 0}.como .src{font-size:12.5px;color:var(--mut)}
 .stop.vis{opacity:.62}.stop.vis .t{color:#2e7d32}.stop.vis .vd{font-weight:700;color:#2e7d32}.stop.vis button{margin-left:6px;min-height:30px}
+.topbtns{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.topbtns .rndbtn{margin:0!important;flex:1 1 220px}
+body.needwho>*:not(header):not(#gate):not(#errbar):not(#toast):not(script){display:none!important}body.needwho #gLater{display:none}
 .sachtip{border-left:6px solid var(--yel);background:var(--card);border-radius:0 8px 8px 0;padding:10px 14px;margin:8px 0 6px}.sachtip p{margin:4px 0}.sachtip .bt{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.sachtip button{min-height:38px}
 .tix{margin-top:26px}.tix h3{margin:0 0 6px}.tix .rec{border-left:6px solid var(--yel);padding:10px 14px;background:var(--card);border-radius:0 8px 8px 0;margin:12px 0}.tix .rec b.big{font-size:20px}.tix ul{margin:6px 0 0;padding-left:20px}.tix li{margin:4px 0}.tix table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}.tix td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}.tix td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.tix tr.best td{font-weight:700}.grp{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center;margin:8px 0}.grp label{font-size:14px;display:flex;gap:8px;align-items:center}.grp select{min-height:38px}
 .over{margin-top:22px;border-left:6px solid var(--warn);padding:8px 14px;background:var(--card);border-radius:0 8px 8px 0}
@@ -250,7 +252,7 @@ select.need{border-color:var(--warn);border-width:2px}
   <h2>Os nossos três dias</h2>
   <p class="sub">Feito sozinho a partir da lista, sempre a sair do hotel. Em cada paragem: <b>☆</b> imperdível, <b>Mudar…</b> outro dia ou retirar, <b>⏱</b> tempo lá.</p>
   <div class="gmbox" id="gmBox" hidden></div>
-  <button type="button" class="rndbtn" id="fillPlan" style="margin:0 0 12px">✨ Completar o plano à volta dos imperdíveis</button>
+  <div class="topbtns"><button type="button" class="rndbtn" id="shuffle2">🎲 Baralhar o resto do plano</button><button type="button" class="rndbtn" id="fillPlan">✨ Completar o plano à volta dos imperdíveis</button></div><p class="hint" id="shufHint" style="margin:-4px 0 12px">Baralhar muda a ordem e os dias do que falta. Ficam os visitados, as horas marcadas e os sítios presos a um dia.</p>
   <details class="ctl"><summary>⚙️ Ajustar o plano <span class="hint" style="margin:0">ritmo, gostos, baralhar, fixar</span></summary>
   <div class="prefs">
     <div><div class="pl-h">Ritmo</div><div class="seg" id="pace"></div></div>
@@ -442,7 +444,7 @@ const CAT=[
 {id:"futurium",gq:"Futurium Berlin",n:"Futurium",a:["futurium"],ar:"gov",lat:52.52391,lon:13.37432,dur:55,k:"mus"},
 {id:"tussauds",gq:"Madame Tussauds Berlin",n:"Madame Tussauds",a:["tussauds","museu de cera"],ar:"gov",lat:52.51684,lon:13.38167,dur:55,k:"mus"},
 // ---- Gendarmenmarkt e Checkpoint Charlie
-{id:"gendarmen",gq:"Weihnachtszauber Gendarmenmarkt",n:"Mercado de Natal do Gendarmenmarkt",a:["weihnachtszauber","gendarmenmarkt"],ar:"mitte",lat:52.51357,lon:13.39230,dur:55,k:"mkt",p:"gendarmen.jpg",h:{5:[11,22]},hs:"Sex 11:00–23:00 · entrada 2 €",src:S1},
+{id:"gendarmen",gq:"Weihnachtszauber Gendarmenmarkt",n:"Mercado de Natal do Gendarmenmarkt",a:["weihnachtszauber","gendarmenmarkt"],ar:"mitte",lat:52.51357,lon:13.39230,dur:55,k:"mkt",p:"gendarmen.jpg",h:{0:[11,21],1:[11,21],2:[11,21],3:[11,21],4:[11,21],5:[11,22],6:[11,22]},hs:"Dom–qui 11:00–22:00 · sex–sáb 11:00–23:00 · entrada 2 € (seg–sex 11:00–14:00 grátis)",src:S1},
 {id:"checkpoint",n:"Checkpoint Charlie",a:["checkpoint"],ar:"mitte",lat:52.50743,lon:13.39038,dur:15,k:"out",w:1,info:"Ao ar livre, ao lado do hotel"},
 {id:"mauermuseum",gq:"Mauermuseum Haus am Checkpoint Charlie",n:"Museu do Muro (Haus am Checkpoint Charlie)",a:["mauermuseum","haus am checkpoint charlie","checkpoint charlie museum","wall museum","museu do muro"],ar:"mitte",lat:52.50719,lon:13.39068,dur:70,k:"mus",w:1},
 {id:"topo",gq:"Topographie des Terrors",n:"Topografia do Terror",a:["topographie des terrors","topography of terror","gestapo","ss"],ar:"mitte",lat:52.50621,lon:13.38415,dur:55,k:"mus",w:1,h:{5:[10,19],6:[10,19],0:[10,19]},hs:"Diariamente 10:00–20:00 · grátis",src:S3},
@@ -828,6 +830,7 @@ $("shuffle").onclick=()=>{if(PREF.fix){toast("O plano está fixado. Toquem em «
   setPref({seed,lk});
   toast(moved?`Plano baralhado: ${pl(moved,"lugar mudou","lugares mudaram")} de dia`:"Plano baralhado: mudou a ordem das visitas","Desfazer",()=>setPref({seed:oldPref.seed,lk:oldPref.lk||null}));
 };
+$("shuffle2").onclick=()=>$("shuffle").onclick();
 $("resetP").onclick=()=>{const oldP=PREF,oldOV=structuredClone(OV);STICK={};
   for(const k in OV){const h=OV[k].hidden;OV[k]=h?{hidden:true}:{};if(!h)delete OV[k]}saveOV();
   setPref(structuredClone(DEFP));merge();
@@ -835,10 +838,18 @@ $("resetP").onclick=()=>{const oldP=PREF,oldOV=structuredClone(OV);STICK={};
 let STICK={};try{STICK=JSON.parse(localStorage.getItem("bp-stick")||"{}")||{}}catch(e){STICK={}}
 const stickKey=()=>[PREF.pace,PREF.seed||0,JSON.stringify(PREF.cat||{})].join("~");
 let BAL=.4;
-const BUILD="v59";
+const BUILD="v60";
+/* auto-update (GitHub copy): when a newer page is published, reload once it's safe (page visible, nothing being typed) */
+(function(){if(/claudeusercontent\.com$/.test(location.hostname)||!/^https?:$/.test(location.protocol))return;let busy=false;
+  const chk=async()=>{if(busy||document.hidden)return;busy=true;try{const r=await fetch("./?b="+Date.now(),{cache:"no-store"});const t=await r.text();const m=/const BUILD="([^"]+)"/.exec(t);
+    if(m&&m[1]!==BUILD){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value){busy=false;return}location.reload()}}catch(e){}busy=false};
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)setTimeout(chk,500)});setInterval(chk,4*60*1000);setTimeout(chk,8000)})();
+/* places seen in the same visit: visiting one counts as visiting the other */
+const SAMEV={mauermuseum:["checkpoint"],checkpoint:["mauermuseum"]};
 function plan(opt){opt=opt||{};
   const PC={relaxed:{e:-1.5,f:1.25},normal:{e:0,f:1},packed:{e:.5,f:.8}}[PREF.pace]||{e:0,f:1};
-  const all0=places.map(p=>({p,...info(p)})).filter(it=>!it.c?.shut&&!it.p.done);
+  const SEEN=new Set();places.forEach(p=>{if(p.done){SEEN.add(p.cat);(SAMEV[p.cat]||[]).forEach(c=>SEEN.add(c))}});
+  const all0=places.map(p=>({p,...info(p)})).filter(it=>!it.c?.shut&&!it.p.done&&!(it.p.cat&&SEEN.has(it.p.cat)));
   all0.forEach(it=>{const a=parseFloat(it.p.at);it.at=it.p.pin!==""&&it.p.pin!=null&&a>0?a:null;if(it.at!=null)it.pr=3;if(!it.ud)it.dur=Math.max(15,Math.round(it.dur*PC.f/5)*5);it.cats=catsOf(it);it.pr=it.at!=null||it.p.must?3:it.cats.some(c=>PREF.cat[c]==="love")?2:1});
   const skipped=all0.filter(it=>it.p.skip||(!it.p.must&&it.pr<2&&it.cats.some(c=>PREF.cat[c]==="skip")));
   const items=all0.filter(it=>!skipped.includes(it));
@@ -1069,7 +1080,7 @@ const colorFor=n=>{if(!n)return"#8a8f98";const fi=FAMILY.map(whoKey).indexOf(who
 const ini=n=>{const w=String(n||"").trim().split(/\s+/).filter(Boolean);if(!w.length)return"?";if(w.length>1)return(w[0][0]+w.at(-1)[0]).toUpperCase();const a=w[0],base=a.slice(0,2).toLowerCase();const clash=[...FAMILY,...Object.values(WHO).map(x=>x.n)].some(o=>whoKey(o)!==whoKey(a)&&!/\s/.test(o.trim())&&o.trim().slice(0,2).toLowerCase()===base);return a[0].toUpperCase()+(clash?a.at(-1):(a[1]||"")).toLowerCase()};
 const flashCls=id=>FLASH[id]&&FLASH[id].u>Date.now()?" flash":"";
 const flashVar=id=>FLASH[id]&&FLASH[id].u>Date.now()?` style="--pc:${FLASH[id].c}"`:"";
-function myAnchor(x,y){const el=document.elementFromPoint(x,y)?.closest("[data-anc]");if(!el)return null;const r=el.getBoundingClientRect();if(!r.width||!r.height)return null;return{a:el.dataset.anc,fx:+Math.min(1,Math.max(0,(x-r.left)/r.width)).toFixed(3),fy:+Math.min(1,Math.max(0,(y-r.top)/r.height)).toFixed(3)}}
+function myAnchor(x,y){const el=document.elementFromPoint(x,y)?.closest("[data-anc]");if(!el||el.closest("#gate"))return null;const r=el.getBoundingClientRect();if(!r.width||!r.height)return null;return{a:el.dataset.anc,fx:+Math.min(1,Math.max(0,(x-r.left)/r.width)).toFixed(3),fy:+Math.min(1,Math.max(0,(y-r.top)/r.height)).toFixed(3)}}
 let lastSend=0,pend=null,sendT=null,lastMouse=0;
 function sendPos(p){pend=p;const now=Date.now();clearTimeout(sendT);if(now-lastSend>=250)flushPos();else sendT=setTimeout(flushPos,250-(now-lastSend))}
 function flushPos(){if(!LIVE||!pend)return;lastSend=Date.now();LIVE.set({n:meName().slice(0,40),a:pend.a,fx:pend.fx,fy:pend.fy,m:pend.m})}
@@ -1223,7 +1234,7 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-chgme]"))openGa
 openGate.n=0;
 function renderGate(){renderMe();const g=$("gate");if(g.hidden)return;const ns=gateNames();$("gNames").innerHTML=ns.length?ns.map(n=>`<a class="gbtn button" role="button" href="?nome=${encodeURIComponent(n)}" data-gn="${esc(n)}"><span class="pini" style="--pc:${colorFor(n)}">${esc(ini(n))}</span>${esc(n)}</a>`).join(""):""}
 function openGate(){$("gate").hidden=false;if(openGate.n++)try{$("gate").scrollIntoView({block:"start",behavior:"smooth"})}catch(e){}$("gIn").value="";renderGate();setTimeout(()=>{if(!gateNames().length)$("gIn").focus()},50)}
-function setName(n){setTimeout(renderMe,0);n=String(n||"").trim().slice(0,40);if(!n)return;const w=$("who");w.value=n;try{localStorage.setItem("bp-who",n)}catch(e){}w.dispatchEvent(new Event("input"));w.dispatchEvent(new Event("change"));$("gate").hidden=true;toast("Olá, "+n+"!");if(pend)sendPos(pend);render()}
+function setName(n){setTimeout(renderMe,0);n=String(n||"").trim().slice(0,40);if(!n)return;const w=$("who");w.value=n;try{localStorage.setItem("bp-who",n)}catch(e){}w.dispatchEvent(new Event("input"));w.dispatchEvent(new Event("change"));$("gate").hidden=true;document.body.classList.remove("needwho");toast("Olá, "+n+"!");render();requestAnimationFrame(()=>{const a=viewAnchor();if(a)sendPos({...a,m:"v"});else if(pend)sendPos(pend)})}
 $("gNames").addEventListener("click",e=>{const b=e.target.closest("[data-gn]");if(!b)return;e.preventDefault();setName(b.dataset.gn)});
 $("gLater").onclick=()=>{$("gate").hidden=true;gateLater=true};let gateLater=false;
 $("gForm").addEventListener("submit",e=>{e.preventDefault();const v=$("gIn").value.trim();if(!v){$("gIn").focus();return}setName(v)});
@@ -1556,7 +1567,7 @@ $("cpPlan").onclick=()=>{if(!places.length){toast("O plano está vazio");return}
 const ro=new ResizeObserver(()=>P&&drawMap());ro.observe(mapEl);
 document.querySelectorAll("section").forEach((x,i)=>{if(!x.dataset.anc)x.dataset.anc="sec"+i});
 [...document.body.children].forEach((x,i)=>{if(!x.dataset.anc&&!/^(SCRIPT|STYLE)$/.test(x.tagName)&&x.id!=="cursors")x.dataset.anc="b"+i});
-if(!($("who").value||"").trim())setTimeout(openGate,400);
+if(!($("who").value||"").trim()){document.body.classList.add("needwho");openGate()}
 loadMine();if(loadCache()){sharedReady=false}merge();updBanner();if(sharedCacheT)$("banner").textContent="A ligar… enquanto isso, mostra a última versão guardada da lista ("+new Date(sharedCacheT).toLocaleString("pt-PT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+").";liveWX();
 {let wt;$("who").addEventListener("input",()=>{clearTimeout(wt);wt=setTimeout(()=>{renderList();$("whoL1").innerHTML=$("whoL2").innerHTML=whoLegend()},400)})}
 (async()=>{

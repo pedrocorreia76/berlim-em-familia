@@ -1,6 +1,6 @@
 // Guarda a página para abrir sem rede (a lista partilhada vem do Firebase quando há sinal).
 // A página vem SEMPRE da rede quando há rede; a cópia guardada só serve sem rede.
-const C='bef-v34';
+const C='bef-v35';
 const PAGE=new URL('./',self.location).href;
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(fetch(PAGE,{cache:'no-store'}).then(r=>r.ok&&caches.open(C).then(c=>c.put(PAGE,r))).catch(()=>{}))});
 // apaga TODAS as cópias antigas (eram elas que traziam páginas velhas)

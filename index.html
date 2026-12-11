@@ -2,7 +2,8 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
-<style>
+<style>#rndOpen,#rndOpen2,#fillPlan,#fillPlan2,#shuffle,#shuffle2{display:none!important}
+
 /* VOICE everyday, a family trip
    IDEA the BVG transit map: each day is a coloured line, each place a station
    PICTURE a true-position map of everyone's places, routes drawn per day from the hotel
@@ -386,7 +387,7 @@ select.need{border-color:var(--warn);border-width:2px}
 </div></footer>
 <div class="gate" id="gate" hidden role="region" aria-labelledby="gateT"><div class="gbox"><h2 id="gateT" style="margin:0 0 6px">Quem és tu?</h2><p style="margin:0 0 14px;color:var(--mut)">Assim a família vê quem escolheu e quem mudou cada coisa. Fica guardado neste telemóvel.</p><div class="gnames" id="gNames"></div><form id="gForm" class="row" style="gap:8px;margin-top:12px"><input id="gIn" placeholder="ou escreve o teu nome" autocomplete="off" maxlength="40" style="flex:1"><button type="submit">Entrar</button></form><p style="margin:10px 0 0"><button type="button" class="ghost small" id="gLater">Agora não</button></p></div></div>
 <div class="sheet" id="fixSheet" hidden role="dialog" aria-label="Hora marcada"><b>Hora marcada: <span id="fixName"></span></b><div class="hint" style="margin:4px 0 0">Para visitas já reservadas. Fica fixa e o resto do dia arruma-se à volta.</div><div class="row"><select id="fixDay" aria-label="Dia"></select><input id="fixTime" inputmode="numeric" placeholder="17:45" aria-label="Hora"></div><div class="row"><button type="button" id="fixOk">Guardar</button><button type="button" class="ghost" id="fixCancel">Cancelar</button></div></div>
-<div class="sheet" id="rndSheet" hidden role="dialog" aria-label="Plano ao calhas"><b>Plano ao calhas</b><div class="hint" style="margin:4px 0 0">Escolho lugares do catálogo à sorte e faço os três dias. Substitui a lista atual (a visita com hora marcada fica). Dá para desfazer.</div><input id="who3" type="hidden"><div style="margin-top:10px"><div class="meline" data-me></div></div><div class="row"><button type="button" data-rnd="relaxed" class="ghost">Calmo</button><button type="button" data-rnd="normal">Normal</button><button type="button" data-rnd="packed" class="ghost">Intenso</button></div><div class="row"><button type="button" class="ghost" id="rndCancel">Cancelar</button></div></div>
+<div class="sheet" id="rndSheet" hidden role="dialog" aria-label="Plano ao calhas"><b>Plano ao calhas</b><div class="hint" style="margin:4px 0 0">Escolho lugares do catálogo à sorte e faço os três dias. Substitui a lista atual (ficam os visitados, os ★ e as horas marcadas). Dá para desfazer.</div><input id="who3" type="hidden"><div style="margin-top:10px"><div class="meline" data-me></div></div><div class="row"><button type="button" data-rnd="relaxed" class="ghost">Calmo</button><button type="button" data-rnd="normal">Normal</button><button type="button" data-rnd="packed" class="ghost">Intenso</button></div><div class="row"><button type="button" class="ghost" id="rndCancel">Cancelar</button></div></div>
 <div class="sheet" id="calSheet" hidden role="dialog" aria-label="Pôr no calendário"><b>Pôr no calendário</b><div class="hint" style="margin:4px 0 0">Um evento por dia, com as paragens e as horas na descrição.</div><div class="calrow" id="calLinks"></div><div class="row"><button type="button" class="ghost" id="calClose">Fechar</button></div></div>
 <div class="toast" id="toast" hidden></div>
 
@@ -819,13 +820,13 @@ $("cats").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(!
 const sig=()=>P?P.day.map(d=>d.rows.filter(r=>r.it).map(r=>r.it.p.id).join(",")).join("|"):"";
 $("shuffle").onclick=()=>{if(PREF.fix){toast("O plano está fixado. Toquem em «Soltar» primeiro.");return}
   const before=sig(),dayBefore={};P.day.forEach((d,i)=>d.rows.forEach(r=>{if(r.it)dayBefore[r.it.p.id]=i}));
-  const oldPref=PREF;let seed=0;
-  for(let i=0;i<12;i++){seed=1+Math.floor(Math.random()*2147483000);PREF={...oldPref,seed};P=plan();if(sig()!==before)break}
+  const oldPref=PREF;let seed=0;const lk={};P.day.forEach((d,i)=>d.rows.forEach(r=>{if(r.it&&r.it.p.must)lk[r.it.p.id]=i}));
+  for(let i=0;i<12;i++){seed=1+Math.floor(Math.random()*2147483000);PREF={...oldPref,seed,lk};P=plan();if(sig()!==before)break}
   PREF=oldPref;
   if(sig()===before){P=plan();toast("Com estes lugares não há outra arrumação possível. Adicionem mais ou mudem um de dia.");return}
   let moved=0;P.day.forEach((d,i)=>d.rows.forEach(r=>{if(r.it&&dayBefore[r.it.p.id]!==i)moved++}));
-  setPref({seed});
-  toast(moved?`Plano baralhado: ${pl(moved,"lugar mudou","lugares mudaram")} de dia`:"Plano baralhado: mudou a ordem das visitas","Desfazer",()=>setPref({seed:oldPref.seed}));
+  setPref({seed,lk});
+  toast(moved?`Plano baralhado: ${pl(moved,"lugar mudou","lugares mudaram")} de dia`:"Plano baralhado: mudou a ordem das visitas","Desfazer",()=>setPref({seed:oldPref.seed,lk:oldPref.lk||null}));
 };
 $("resetP").onclick=()=>{const oldP=PREF,oldOV=structuredClone(OV);STICK={};
   for(const k in OV){const h=OV[k].hidden;OV[k]=h?{hidden:true}:{};if(!h)delete OV[k]}saveOV();
@@ -834,7 +835,7 @@ $("resetP").onclick=()=>{const oldP=PREF,oldOV=structuredClone(OV);STICK={};
 let STICK={};try{STICK=JSON.parse(localStorage.getItem("bp-stick")||"{}")||{}}catch(e){STICK={}}
 const stickKey=()=>[PREF.pace,PREF.seed||0,JSON.stringify(PREF.cat||{})].join("~");
 let BAL=.4;
-const BUILD="v56r";
+const BUILD="v59";
 function plan(opt){opt=opt||{};
   const PC={relaxed:{e:-1.5,f:1.25},normal:{e:0,f:1},packed:{e:.5,f:.8}}[PREF.pace]||{e:0,f:1};
   const all0=places.map(p=>({p,...info(p)})).filter(it=>!it.c?.shut&&!it.p.done);
@@ -847,15 +848,18 @@ function plan(opt){opt=opt||{};
   /* during the trip the plan starts from the current Berlin time; days already over are empty */
   const DN=[[],[],[]];places.filter(p=>p.done).forEach(p=>{const k=p.dd!=null&&p.dd!==""?+p.dd:p.pin!==""&&p.pin!=null?+p.pin:-1;if(DN[k])DN[k].push(p)});DN.forEach(a=>a.sort((x,y)=>(+x.dt||0)-(+y.dt||0)));
   const NW=nowB(),ND=["2026-12-11","2026-12-12","2026-12-13"].indexOf(NW.date);
-  const day=DAYS.map((d0,k)=>{const e=d0.e+PC.e;let s=d0.s,past=false,now=false;if(ND>=0&&k<ND){s=e;past=true}else if(k===ND&&NW.h>d0.s-.01){s=Math.min(e,Math.ceil(NW.h*4)/4);now=true}
+  const day=DAYS.map((d0,k)=>{const e=d0.e+PC.e;let s=d0.s,past=false,now=false;if(ND>=0&&(k<ND||(k===ND&&NW.h>=20))){s=e;past=true}else if(k===ND&&NW.h>d0.s-.01){s=Math.min(e,Math.ceil(NW.h*4)/4);now=true}
     return{...d0,s,e,past,now,done:DN[k],its:[],cap:past?-1e4:(e-s)*60-(now?(s<13.5?90:30):d0.dow===5?90:150)}});
   const load=it=>it.dur+12+(km(HOTEL,it)>12?travel(HOTEL,it).m:0);
   const put=(it,d)=>{d.its.push(it);d.cap-=load(it)};
-  ok.filter(it=>it.p.pin!==""&&it.p.pin!=null).forEach(it=>put(it,day[+it.p.pin]||day[0]));
+  const pinOK=it=>it.p.pin!==""&&it.p.pin!=null&&!!day[+it.p.pin]&&!day[+it.p.pin].past;
+  ok.filter(pinOK).forEach(it=>put(it,day[+it.p.pin]));
   // plano estável: cada lugar fica no dia onde já estava (ou no plano fixado), se lá puder ser
+  const LK=opt.fresh?{}:(PREF.lk||{});
+  ok.forEach(it=>{if(!it.p.must||pinOK(it))return;const j=LK[it.p.id];if(j==null||!day[j]||day[j].past)return;if(!canDo(it,day[j].dow)||unver(it,day[j].dow))return;it.st=1;put(it,day[j])});
   const SD=opt.fresh?{}:(PREF.fix&&PREF.fix.d)||(STICK.k===stickKey()?STICK.d:null)||{};
-  ok.forEach(it=>{if(it.p.pin!==""&&it.p.pin!=null)return;const j=SD[it.p.id];if(j==null||!day[j])return;if(!canDo(it,day[j].dow)||unver(it,day[j].dow))return;it.st=1;put(it,day[j])});
-  const free=ok.filter(it=>(it.p.pin===""||it.p.pin==null)&&!it.st);
+  ok.forEach(it=>{if(it.st||pinOK(it))return;const j=SD[it.p.id];if(j==null||!day[j])return;if(!canDo(it,day[j].dow)||unver(it,day[j].dow))return;it.st=1;put(it,day[j])});
+  const free=ok.filter(it=>!pinOK(it)&&!it.st);
   const groups={};free.forEach(it=>(groups[it.ar]??=[]).push(it));
   const gk=g=>g.reduce((s,i)=>s+i.pr*100+load(i),0)+rnd()*900;
   const gl=Object.values(groups).map(g=>[gk(g),g]).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
@@ -959,7 +963,7 @@ function plan(opt){opt=opt||{};
   day.forEach(d=>{const r=sched(d);d.rows=r.rows;d.used=r.used;over.push(...r.over);d.its=d.its.filter(i=>!r.over.includes(i))});
   // o que não coube num dia tenta outro dia com espaço
   for(const it of [...over].sort((a,b)=>b.pr-a.pr)){
-    const tries=day.filter(d=>canDo(it,d.dow)&&!unver(it,d.dow)&&!(it.p.pin!==""&&it.p.pin!=null&&+it.p.pin!==day.indexOf(d))).sort((a,b)=>a.used-b.used);
+    const tries=day.filter(d=>canDo(it,d.dow)&&!unver(it,d.dow)&&!(pinOK(it)&&+it.p.pin!==day.indexOf(d))).sort((a,b)=>a.used-b.used);
     for(const d of tries){d.its.push(it);const r=sched(d);if(!r.over.length){d.rows=r.rows;d.used=r.used;over.splice(over.indexOf(it),1);break}d.its.pop()}
   }
   // ao ar livre já de noite: experimentar outro dia onde fique com luz (só se nada piorar)
@@ -1355,7 +1359,7 @@ $("calBtn").onclick=()=>{if(!places.length){toast("O plano está vazio");return}
   $("pdfHelp")?.remove();if($("niceSheet"))$("niceSheet").hidden=true;$("calLinks").innerHTML=(STANDALONE?`<a href="#" id="icsDl">📥 Ficheiro para qualquer calendário (iPhone, Outlook…), uma entrada por paragem</a>`:"")+ls.join("");placeSheet($("calSheet"),document.querySelector(".exp"))};
 $("calClose").onclick=()=>{$("calSheet").hidden=true};
 document.addEventListener("click",e=>{if(!e.target.closest("#icsDl"))return;e.preventDefault();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([icsText()],{type:"text/calendar"}));a.download="berlim-em-familia.ics";document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)});
-if(STANDALONE&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+if(STANDALONE&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>{const up=()=>r.update().catch(()=>{});up();document.addEventListener("visibilitychange",()=>{if(!document.hidden)up()})}).catch(()=>{});
 setInterval(()=>liveWX(),3600000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&Date.now()-Date.parse(WX.read||0)>3600000)liveWX()});
 
@@ -1462,6 +1466,9 @@ $("fixOk").onclick=()=>{const el=$("fixSheet"),id=el.dataset.id,m=/^(\d{1,2})[:h
   const old=places.find(x=>x.id===id),back={pin:old?.pin??"",at:old?.at??"",ut:old?.ut||"",skip:!!old?.skip};el.hidden=true;setTimeout(backTo,120);
   patch(id,{pin:d,at:String(at),ut:"",skip:false});setTimeout(()=>toast(`${info(old).name}: ${DAYS[+d].sh.toLowerCase()} às ${fmt(at)}`,"Desfazer",()=>patch(id,back)),50)};
 const keepFx=p=>p.at!=null&&p.at!==""&&p.pin!==""&&p.pin!=null&&!p.ut;
+/* nunca apagar: visitados (o passado não muda), reservas; o plano ao calhas guarda também ★ e horas escolhidas */
+const keepC=p=>keepFx(p)||!!p.done;
+const keepR=p=>keepC(p)||!!p.must||(!!p.ut&&p.at!=null&&p.at!=="");
 let clearArm=0;
 // confirmação no sítio (sem janelas por cima); o "Sim" só fica ativo passados 2 s, para um toque duplo nunca apagar nada
 function confirmBox(anchor,text,yes,fn,after){document.getElementById("cfmBox")?.remove();const d=document.createElement("div");d.id="cfmBox";d.className="box";d.style.cssText="margin:10px 0;border:2px solid #b3261e;flex-basis:100%";
@@ -1470,16 +1477,16 @@ function confirmBox(anchor,text,yes,fn,after){document.getElementById("cfmBox")?
   const y=d.querySelector('[data-cfm="yes"]');let n=2;const tk=setInterval(()=>{n--;if(n<=0){clearInterval(tk);y.disabled=false;y.textContent=yes}else y.textContent=`${yes} (${n})`},1000);
   d.addEventListener("click",e=>{const b=e.target.closest("[data-cfm]");if(!b||b.disabled)return;clearInterval(tk);d.remove();if(b.dataset.cfm==="yes")fn();if(after)after()})}
 document.querySelectorAll("[data-clear]").forEach(b=>b.addEventListener("click",()=>{
-  const gone=places.filter(p=>!keepFx(p));
-  if(!gone.length){toast("A lista já está vazia"+(places.length?" (fica só a visita com hora marcada)":""));return}
-  confirmBox(b.closest(".pbtn,.row")||b,`Isto tira ${pl(gone.length,"lugar","lugares")} da lista de toda a família (fica só a visita com hora marcada). Tens a certeza?`,`Sim, tirar ${gone.length}`,async()=>{
-    LOGMUTE++;const r=await clearAll().finally(()=>LOGMUTE--);logChange("limpou a lista (ficaram as horas marcadas)");
+  const gone=places.filter(p=>!keepC(p));
+  if(!gone.length){toast("A lista já está vazia"+(places.length?" (ficam os visitados e a visita com hora marcada)":""));return}
+  confirmBox(b.closest(".pbtn,.row")||b,`Isto tira ${pl(gone.length,"lugar","lugares")} da lista de toda a família (ficam os visitados e a visita com hora marcada). Tens a certeza?`,`Sim, tirar ${gone.length}`,async()=>{
+    LOGMUTE++;const r=await clearAll(keepC).finally(()=>LOGMUTE--);logChange("limpou a lista (ficaram as horas marcadas)");
     toast(`Lista limpa (${pl(gone.length,"lugar tirado","lugares tirados")})`+(r.fx.length?`. Fica a visita com hora marcada: ${r.fx.map(p=>info(p).name).join(", ")}`:"")+(r.dbDone?"":". Só neste telemóvel"),"Desfazer",r.undo)})
 }));
-async function clearAll(){
-  const oldMine=mine.slice(),oldOV=structuredClone(OV),fx=places.filter(keepFx);
-  mine=mine.filter(keepFx);saveMine();
-  const sh=shared.filter(p=>!keepFx(OV[p.id]?{...p,...OV[p.id]}:p));
+async function clearAll(K){K=K||keepC;
+  const oldMine=mine.slice(),oldOV=structuredClone(OV),fx=places.filter(p=>keepFx(p));
+  mine=mine.filter(K);saveMine();
+  const sh=shared.filter(p=>!K(OV[p.id]?{...p,...OV[p.id]}:p));
   let dbDone=false,backup=[];
   if(col&&canWrite){try{backup=sh.map(({id,ov,local,...d})=>d);await Promise.all(sh.map(p=>col.doc(p.id).delete()));dbDone=true}catch(e){goReadOnly()}}
   if(!dbDone)sh.forEach(p=>{OV[p.id]={...(OV[p.id]||{}),hidden:true}});saveOV();updBanner();merge();
@@ -1489,18 +1496,18 @@ $("rndOpen").onclick=$("rndOpen2").onclick=e=>{$("who3").value=$("who").value;pl
 $("who3").addEventListener("input",()=>{const w=$("who3");w.classList.remove("need");$("who").value=w.value;try{localStorage.setItem("bp-who",w.value)}catch(e){}$("who").dispatchEvent(new Event("input"))});
 $("fillPlan").onclick=$("fillPlan2").onclick=()=>completePlan();
 $("rndCancel").onclick=()=>{$("rndSheet").hidden=true};
-$("rndSheet").addEventListener("click",e=>{const b=e.target.closest("[data-rnd]");if(!b)return;if(!($("who").value||"").trim()){$("rndSheet").hidden=true;openGate();return}const gone=places.filter(p=>!keepFx(p)).length;
-  if(gone>2){confirmBox($("rndSheet"),`O plano ao calhas substitui ${gone} lugares que a família escolheu. Tens a certeza?`,"Sim, substituir",()=>rndGo(b));return}rndGo(b)});
+$("rndSheet").addEventListener("click",e=>{const b=e.target.closest("[data-rnd]");if(!b)return;if(!($("who").value||"").trim()){$("rndSheet").hidden=true;openGate();return}const gone=places.filter(p=>!keepR(p)).length;
+  if(gone>2){confirmBox($("rndSheet"),`O plano ao calhas substitui ${gone} lugares que a família escolheu (ficam os visitados, os ★ e as horas marcadas). Tens a certeza?`,"Sim, substituir",()=>rndGo(b));return}rndGo(b)});
 async function rndGo(b){$("rndSheet").hidden=true;
   const pace=b.dataset.rnd,N={relaxed:8,normal:11,packed:15}[pace],oldPref=PREF;
-  const keep=new Set(places.filter(keepFx).map(p=>p.cat));
+  const keep=new Set(places.filter(keepR).map(p=>p.cat));
   const wetAny=[5,6,0].some(d=>wetness(d)>.4);
   const pool=CAT.filter(c=>!c.shut&&!keep.has(c.id)&&!["shop"].includes(c.k)&&(c.k!=="out"||!c.info||!/painel|parque de estacionamento/i.test(c.info)));
   const wgt=c=>(TOP.includes(c.id)?3:1)*(c.k==="mus"&&wetAny?1.5:1)*(FAR.has(c.ar)?.35:1);
   const pick=[],take=(f,n)=>{for(let k=0;k<n;k++){const cand=pool.filter(c=>f(c)&&!pick.includes(c));if(!cand.length)return;let s=Math.random()*cand.reduce((a,c)=>a+wgt(c),0);for(const c of cand){s-=wgt(c);if(s<=0){pick.push(c);break}}}};
   take(c=>c.k==="mkt",pace==="relaxed"?2:3);take(c=>c.k==="food",1);take(c=>FAR.has(c.ar),pace==="relaxed"?0:Math.random()<.5?1:0);
   take(c=>!FAR.has(c.ar)&&c.k!=="food"&&c.k!=="mkt",N-pick.length);
-  LOGMUTE++;let r;const stamp=Date.now();try{r=await clearAll();
+  LOGMUTE++;let r;const stamp=Date.now();try{r=await clearAll(keepR);
   for(const c of pick)await addPlace({name:c.n,cat:c.id,rnd:stamp},true);
   setPref({pace,seed:0})}finally{LOGMUTE--}logChange(`fez um plano ao calhas com ${pick.length} lugares`);
   toast(`Plano ao calhas (${({relaxed:"calmo",normal:"normal",packed:"intenso"})[pace]}): ${pl(pick.length,"lugar","lugares")}`+(r.dbDone?"":". Só neste telemóvel"),"Desfazer",async()=>{
